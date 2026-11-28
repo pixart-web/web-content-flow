@@ -68,7 +68,9 @@ const staging = join(release, "dmg");
 mkdirSync(staging);
 run("ditto", [app, join(staging, `${product}.app`)]);
 symlinkSync("/Applications", join(staging, "Applications"));
-const dmg = join(release, `${product}-${version}-arm64.dmg`);
+// No spaces: GitHub renames release assets with spaces (spaces become dots),
+// which would break `shasum -c SHA256SUMS.txt` on the downloaded file.
+const dmg = join(release, `web-content-flow-${version}-macos-arm64.dmg`);
 run("hdiutil", [
   "create",
   "-volname",

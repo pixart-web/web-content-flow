@@ -2,7 +2,7 @@
 
 **Estado:** Proposta para aprovação. Nada nesta proposta está implementado.
 **Data:** 2026-11-13
-**Base factual:** [Estado real do projeto](../audits/current-project-status.md), §7
+**Base factual:** [Estado real do projeto](../audits/2026-11-13-handover-audit.md), §7
 **Decisões:** ADR-069 a ADR-077 em [27-architecture-decision-records.md](27-architecture-decision-records.md)
 
 ## 1. Objetivo e restrições

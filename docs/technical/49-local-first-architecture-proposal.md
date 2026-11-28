@@ -2,6 +2,8 @@
 
 **Data:** 2026-11-14 · **Base:** `main` em `7f6713f` · **Estado:** APROVADA pelo product owner em 2026-11-14 (L0 e L1 aprovadas).
 
+> **Estado de execução (atualizado a 2026-11-28, `main` em `30711e0`):** as fases L0 a L3, L6, L7 e L8 estão feitas. L4 (macOS) está feita exceto a assinatura, a notarização e as atualizações automáticas, que dependem da conta Apple Developer. L5 (Windows e Linux) tem pacotes sem assinatura verificados no CI. LF-19 continua sem modelo aprovado para 16 GB. O detalhe por item está na [§12](#12-estado-de-execução-2026-11-28). As secções 1 a 11 são a proposta aprovada e não foram reescritas.
+
 **Decisão do product owner (2026-11-14):** o Web Content Flow passa a ser uma aplicação **local-first**, com IA própria executada localmente e servidor privado opcional. Não haverá dependência obrigatória de Render, de APIs de IA comerciais nem de subscrições externas. O staging no Render fica suspenso (PR #27 em rascunho). O Experience Studio fica preparado na arquitetura, mas não é implementado.
 
 ---
@@ -416,3 +418,56 @@ Antes de qualquer alteração estrutural, são precisas estas decisões:
 | 2026-11-14 | Arquitetura e ADRs L-1…L-7 aprovadas; arranque da L0 | Product owner |
 | 2026-11-14 | **L-2 Electron** e **L-3 PostgreSQL embutido** confirmados; PGlite rejeitado para a v1 | Resultados da L0 ([51](51-l0-spike-results.md)) |
 | 2026-11-14 | **L-8 Recuperação de acesso no modo local:** pela app desktop, depois da autenticação do sistema (macOS: Touch ID ou password da conta; Windows: Windows Hello; Linux: polkit, desde a L8). Sem email nem código de recuperação. O invólucro usa um `DESKTOP_ADMIN_TOKEN` próprio, que nunca chega à janela | Product owner |
+
+---
+
+## 12. Estado de execução (2026-11-28)
+
+Base: `main` em `30711e0`, depois do PR #76. Legenda: ✅ feito · 🟡 parcial · ⏳ em aberto. Cada linha aponta para o PR e para o documento onde está o detalhe.
+
+### 12.1 Backlog LF
+
+| ID | Estado | Onde | Notas |
+|---|---|---|---|
+| LF-01 | ✅ | #30 (spike, não integrado), [51](51-l0-spike-results.md) | PostgreSQL embebido aprovado (L-3) |
+| LF-02 | ✅ | #30, [51](51-l0-spike-results.md) | PGlite rejeitado para a v1 |
+| LF-03 | ✅ | #30, #32 | Next standalone e worker compilado a correr no Electron |
+| LF-04 | ✅ | #30, #37 | Pull com progresso e cancelamento |
+| LF-05 | ✅ | #31 | `APP_MODE=local\|server`; segredos gerados no 1.º arranque (#39) |
+| LF-06 | ✅ | #33, #41, #55 | Um dono por instalação. Reposição da password confirmada pelo SO: Touch ID ou password no macOS, Windows Hello, polkit (L8) |
+| LF-07 | ✅ | #31 | Email opcional no modo `local` |
+| LF-08 | ✅ | #31 | Sem páginas de marketing no modo `local` |
+| LF-09 | ✅ | #32 | `pnpm build:desktop` |
+| LF-10 | ✅ | #35 | Supervisor do PostgreSQL com tratamento de órfãos |
+| LF-11 | ✅ | #34, #36 | Migrations sem a CLI da Prisma, guarda destrutiva, snapshot antes de migrar |
+| LF-12 | ✅ | #36, #62 | Snapshots, restauro e pacote de workspace (export/import) |
+| LF-13 | ✅ | #38 | ADR-070: `LOCAL` no enum |
+| LF-14 | ✅ | #37 | Catálogo com licença (só Apache-2.0 e MIT), digest, tamanho e perfil |
+| LF-15 | ✅ | #37, #40 | Deteção, instalação guiada e arranque do Ollama |
+| LF-16 | ✅ | #37, #40 | Aceitação de licença, progresso, verificação do digest |
+| LF-17 | ✅ | #37 | Essential 16 GB · Standard 32 GB · Advanced 64 GB |
+| LF-18 | ✅ | #38, #40 | Avaliação no próprio computador antes de ativar |
+| LF-19 | ⏳ | #73, #74, [48](48-local-model-evaluation-macos.md) | Seis modelos de 3–4B rejeitados ou não recomendados. O Essential continua sem modelo aprovado. Plano para 7–8B em [56](56-lf19-7-8b-evaluation-plan.md) |
+| LF-20 | 🟡 | #39–#42, #64, #76, [52](52-desktop-runtime.md) | Feito: invólucro, `.dmg` com assinatura ad-hoc, primeiro arranque, aviso de atualizações a pedido, workflow de release em rascunho. **Falta (depende do dono):** Developer ID, notarização, atualizações automáticas com instalação |
+| LF-21 | ✅ | #63, #72 | E2E Playwright contra o build desktop, com guarda sem rede, nos 3 SO do CI. Não cobre a app empacotada nem o Ollama real |
+| LF-22 | 🟡 | #43, #55 | `.zip` portátil sem assinatura, verificado no CI. **Falta:** instalador NSIS/MSI, certificado, testes em hardware real (CUDA/CPU) |
+| LF-23 | 🟡 | #43, #55 | `.deb` e `.tar.gz`, regra polkit no `.deb`. **Falta:** AppImage e testes em hardware real |
+| LF-24 | ✅ | #48, [53](53-skills-and-client-knowledge.md) | Formato de pacote e módulos como skills |
+| LF-25 | ✅ | #49–#51, #56–#61, [54](54-client-knowledge-results.md) | bge-m3, `pgvector`, isolamento por projeto, revisão de alegações (B5) ligada por omissão |
+| LF-26 | ✅ | #52, [ops/19](../operations/19-private-server.md) | Docker Compose do servidor privado |
+| LF-27 | 🟡 | #52 | A app desktop liga-se a um servidor privado por `https://`, com uma conta desse servidor. **Falta:** emparelhamento com tokens de dispositivo (adiado para a API, fase F) |
+
+### 12.2 Trabalho fora do backlog LF
+
+| Tema | PRs | Estado |
+|---|---|---|
+| Creative AI Workspace (tema Studio, Command Bar, home, overview, autenticação, Library, polimento) | #65, #66, #69–#72, #75 | ✅ S0–S6. Zoom a 200% verificado em 24 rotas (#75). Falta o teste com leitor de ecrã (VoiceOver), que precisa de uma pessoa ([55](55-creative-ai-workspace-proposal.md)) |
+| Dependências (Dependabot) | #44, #46, #47, #54, #67, #68 | Integradas depois de revistas |
+
+### 12.3 Diferenças em relação à proposta
+
+- **Atualizações (§4.2):** o `electron-updater` não foi adotado. Sem assinatura, uma app não se atualiza sozinha em segurança. A app verifica a pedido e abre a página da release (#76); a instalação é manual, por cima da versão anterior.
+- **Empacotamento:** o electron-builder foi abandonado na L4d, por incluir 839 MB de dependências e cortar o servidor standalone. Os pacotes são feitos por scripts próprios (`scripts/package-*.mjs`).
+- **Diretório de dados no macOS:** `~/Library/Application Support/Web Content Flow/`, e não `WebContentFlow/`.
+- **Arquitetura do pacote macOS:** só Apple Silicon (arm64). Os Macs Intel não estão cobertos.
+- **Primeira release:** preparada para a v0.1.0 interna. Os requisitos e a recomendação GO/NO-GO estão em [ops/21](../operations/21-release-v0.1.0-readiness.md).

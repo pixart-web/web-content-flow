@@ -6,13 +6,13 @@ Relacionados: [estado do projeto](../audits/current-project-status.md) · [check
 
 ## 1. Recomendação
 
-**Hoje: NO-GO para publicar a v0.1.0. GO condicional para criar a tag e o rascunho, assim que o dono autorizar.**
+**NO-GO para publicar** (decisão de 2026-11-28: a v0.1.0 nunca é publicada, é distribuída a partir do rascunho). **GO condicional para criar a tag e o rascunho**, depois do merge deste PR e com a autorização do dono. **GO para distribuir** o `.dmg` do rascunho só depois de a checklist passar.
 
 O código está pronto: o `main` está verde nos três SO e, nesta máquina, passaram o pacote macOS, o smoke e o E2E sem rede (§3). O que falta não é código:
 
 | # | Condição para publicar | Quem | Estado |
 |---|---|---|---|
-| G1 | **Decidir o canal de distribuição** (D-7). O repositório é público, por isso uma release publicada fica visível para toda a gente. "Interna" exige uma das opções da §2.4 | Dono | ⏳ |
+| G1 | **Decidir o canal de distribuição** (D-7). O repositório é público, por isso uma release publicada fica visível para toda a gente. "Interna" exige uma das opções da §2.4 | Dono | ✅ 2026-11-28: **opção A, distribuir a partir do rascunho** (§2.4) |
 | G2 | **Correr a checklist de aceitação** (secções A–I, todos os P0) com o `.dmg` do rascunho, num Mac real | Dono ou testador | ⏳ |
 | G3 | Integrar o PR desta revisão. Tira os espaços do nome do `.dmg`, sem o que o `shasum -c` falha depois do download (§2.2) | Dono (merge) | ⏳ PR aberto |
 | G4 | Rever as notas da release (§2.5) | Dono | ⏳ |
@@ -20,10 +20,10 @@ O código está pronto: o `main` está verde nos três SO e, nesta máquina, pas
 **Sequência proposta:**
 
 1. Merge do PR (G3).
-2. Decisão G1.
+2. ~~Decisão G1~~: decidida a 2026-11-28 (opção A).
 3. Com autorização, `git tag v0.1.0 && git push origin v0.1.0`: o workflow cria o rascunho.
 4. Checklist G2 com o `.dmg` desse rascunho.
-5. Se todos os P0 passarem, publicar ou distribuir conforme G1.
+5. Se todos os P0 passarem, distribuir o `.dmg` do rascunho a quem vai testar. **O rascunho não é publicado.**
 
 O rascunho e a tag desfazem-se sem efeitos (`gh release delete v0.1.0 --cleanup-tag`), enquanto nada for publicado.
 
@@ -70,9 +70,11 @@ O workflow `desktop-release.yml` gera-os a partir da tag. A versão dos pacotes 
 
 ### 2.4 Canal de distribuição (decisão G1 / D-7)
 
+**Decidido pelo dono a 2026-11-28: opção A.** A v0.1.0 fica em rascunho e é distribuída a partir dele. Não se publica, o repositório continua público e a decisão D-7 sobre a visibilidade continua em aberto.
+
 | Opção | Como | Prós | Contras |
 |---|---|---|---|
-| **A. Distribuir a partir do rascunho** (recomendada para "interna") | A release fica em rascunho. Quem tem acesso de escrita ao repositório descarrega com `gh release download v0.1.0` ou pela página do rascunho | Nada fica público. Não exige mudar o repositório | O "Check for updates" da app não vê rascunhos e continua a dizer "No version has been published yet". O mesmo acontece em cada versão interna seguinte |
+| **A. Distribuir a partir do rascunho** ✅ escolhida | A release fica em rascunho. Quem tem acesso de escrita ao repositório descarrega com `gh release download v0.1.0` ou pela página do rascunho | Nada fica público. Não exige mudar o repositório | O "Check for updates" da app não vê rascunhos e continua a dizer "No version has been published yet". O mesmo acontece em cada versão interna seguinte |
 | B. Tornar o repositório privado e publicar | Publicar a release depois de mudar a visibilidade | O aviso de atualizações funciona para quem tem acesso | **A app não consegue ler releases de um repositório privado sem token** (a API responde 404), por isso o aviso deixa de funcionar na prática. Também é uma decisão sobre todo o repositório, incluindo os docs |
 | C. Publicar no repositório público | Publicar o rascunho | O aviso de atualizações funciona | Fica pública para qualquer pessoa, sem assinatura. Deixa de ser "interna" |
 

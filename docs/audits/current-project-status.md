@@ -78,7 +78,7 @@ O plano para o Essential com modelos de 7–8B está em [56](../technical/56-lf1
 
 | ID | Item | Tipo | Bloqueia a v0.1.0 interna? |
 |---|---|---|---|
-| R-01 | O repositório é público, por isso uma release publicada é pública | Decisão D-7 | **Sim, até decidir.** Pode-se distribuir a partir do rascunho, ver ops/21 |
+| R-01 | O repositório é público, por isso uma release publicada é pública | Decisão D-7 | **Resolvido (2026-11-28):** a v0.1.0 é distribuída a partir do rascunho, sem publicar (ops/21 §2.4) |
 | R-02 | A app empacotada instalada nunca foi testada de ponta a ponta por uma pessoa (Porta-chaves real, primeiro arranque, IA local) | Validação | **Sim.** É a [checklist de aceitação](../operations/20-desktop-macos-acceptance-checklist.md) |
 | R-03 | O workflow `desktop-release.yml` nunca correu | Técnico | Não: o rascunho é reversível, e os passos de build e pacote são os mesmos do `desktop.yml`, que passa |
 | R-04 | Sem assinatura Apple: Gatekeeper bloqueia, e o macOS 15+ exige "Abrir mesmo assim" em Definições do Sistema | Custo / decisão | Não, para uso interno com instruções |
@@ -95,13 +95,13 @@ O plano para o Essential com modelos de 7–8B está em [56](../technical/56-lf1
 | D-4 | IA pelo Nodera ou gateway próprio | O caminho principal é o gateway próprio com Ollama. O Nodera fica como integração opcional |
 | D-5 | Edições e máquinas de teste | macOS: Mac M4 32 GB. **Faltam** um Mac com 16 GB (LF-19) e uma máquina Windows |
 | D-6 | Kiko | Projeto à parte. Partilha o serviço Ollama e `~/.ollama` neste Mac |
-| D-7 | O repositório deve ser público? | **Em aberto, e agora bloqueia a forma de distribuir a v0.1.0** |
+| D-7 | O repositório deve ser público? | **Em aberto.** Já não bloqueia a v0.1.0, que é distribuída a partir do rascunho (decisão de 2026-11-28) |
 | D-8 | Apple Developer Program e certificado Windows | Em aberto. Bloqueia a distribuição sem avisos e as atualizações automáticas |
 
 ## 8. Próximos passos recomendados
 
-1. Decidir R-01/D-7: como distribuir a v0.1.0 interna (rascunho, repositório privado ou release pública).
+1. ~~Decidir como distribuir a v0.1.0~~: a partir do rascunho (decidido a 2026-11-28).
 2. Executar a [checklist de aceitação macOS](../operations/20-desktop-macos-acceptance-checklist.md) com um `.dmg` do CI.
-3. Se a checklist passar: criar a tag `v0.1.0` (com autorização), rever o rascunho e distribuir.
+3. Criar a tag `v0.1.0` (com autorização) e correr a checklist com o `.dmg` do rascunho. Se passar, distribuir a partir do rascunho, sem publicar.
 4. LF-19: decidir se se descarregam os candidatos de 7–8B e se se arranja um Mac com 16 GB ([56](../technical/56-lf19-7-8b-evaluation-plan.md)).
 5. Fazer o teste com VoiceOver.

@@ -9,3 +9,5 @@ architecture
 design-tokens
 docs
 wireframes
+# Local design-tool cache (not tracked)
+.impeccable

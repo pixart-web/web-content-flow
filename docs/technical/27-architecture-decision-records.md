@@ -505,7 +505,7 @@ Each row must become a separate ADR file or expanded section before acceptance. 
 
 ## AI Gateway proposed decisions (2026-11-13)
 
-Contexto comum: [Estado real do projeto](../audits/current-project-status.md) e [arquitetura do AI Gateway](46-ai-gateway-architecture.md). Todas estão **Proposed** e só passam a **Accepted** depois de aprovadas pelo responsável do produto.
+Contexto comum: [Estado real do projeto](../audits/2026-11-13-handover-audit.md) e [arquitetura do AI Gateway](46-ai-gateway-architecture.md). Todas estão **Proposed** e só passam a **Accepted** depois de aprovadas pelo responsável do produto.
 
 ### ADR-069 — AI Gateway como porta interna, com o Nodera como backend opcional
 

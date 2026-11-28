@@ -4,7 +4,7 @@
 
 **Estado:** Proposta para aprovação
 **Data:** 2026-11-13
-**Entradas:** [Estado real do projeto](../audits/current-project-status.md) · [Arquitetura do AI Gateway](46-ai-gateway-architecture.md) · ADR-069–077
+**Entradas:** [Estado real do projeto](../audits/2026-11-13-handover-audit.md) · [Arquitetura do AI Gateway](46-ai-gateway-architecture.md) · ADR-069–077
 
 ## 1. Princípios
 

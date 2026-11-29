@@ -1,6 +1,6 @@
 # Release interna v0.1.0 — requisitos, relatório de validação e GO/NO-GO
 
-**Data:** 2026-11-28 · **Commit de referência:** `main` em `30711e0` · **Estado:** preparação. **A tag não foi criada e nada foi publicado.**
+**Data:** 2026-11-28 · **Commit de referência:** `main` em `30711e0` · **Estado:** rascunho criado a 2026-11-29 (tag `v0.1.0` em `a9d72e0`). **Nada foi publicado.** Falta a checklist de aceitação (G2).
 
 Relacionados: [estado do projeto](../audits/current-project-status.md) · [checklist de aceitação macOS](20-desktop-macos-acceptance-checklist.md) · [desktop runtime](../technical/52-desktop-runtime.md) · [plano LF-19](../technical/56-lf19-7-8b-evaluation-plan.md)
 
@@ -14,14 +14,14 @@ O código está pronto: o `main` está verde nos três SO e, nesta máquina, pas
 |---|---|---|---|
 | G1 | **Decidir o canal de distribuição** (D-7). O repositório é público, por isso uma release publicada fica visível para toda a gente. "Interna" exige uma das opções da §2.4 | Dono | ✅ 2026-11-28: **opção A, distribuir a partir do rascunho** (§2.4) |
 | G2 | **Correr a checklist de aceitação** (secções A–I, todos os P0) com o `.dmg` do rascunho, num Mac real | Dono ou testador | ⏳ |
-| G3 | Integrar o PR desta revisão. Tira os espaços do nome do `.dmg`, sem o que o `shasum -c` falha depois do download (§2.2) | Dono (merge) | ⏳ PR aberto |
-| G4 | Rever as notas da release (§2.5) | Dono | ⏳ |
+| G3 | Integrar o PR desta revisão. Tira os espaços do nome do `.dmg`, sem o que o `shasum -c` falha depois do download (§2.2) | Dono (merge) | ✅ PR #77 integrado (`a9d72e0`) |
+| G4 | Rever as notas da release (§2.5) | Dono | ✅ 2026-11-29: texto da §2.5 aplicado ao rascunho |
 
 **Sequência proposta:**
 
-1. Merge do PR (G3).
+1. ~~Merge do PR (G3)~~: feito a 2026-11-28 (`a9d72e0`).
 2. ~~Decisão G1~~: decidida a 2026-11-28 (opção A).
-3. Com autorização, `git tag v0.1.0 && git push origin v0.1.0`: o workflow cria o rascunho.
+3. ~~Com autorização, criar a tag `v0.1.0`~~: feito a 2026-11-29 (§3.1).
 4. Checklist G2 com o `.dmg` desse rascunho.
 5. Se todos os P0 passarem, distribuir o `.dmg` do rascunho a quem vai testar. **O rascunho não é publicado.**
 
@@ -82,7 +82,7 @@ A opção A cumpre o pedido ("interna") sem tocar no repositório. O aviso de at
 
 ### 2.5 Notas da release (texto proposto para o rascunho)
 
-O workflow escreve uma nota curta. Proposta para substituir no rascunho antes de distribuir:
+O workflow escreve uma nota curta. Este texto substituiu-a no rascunho a 2026-11-29:
 
 > **Web Content Flow 0.1.0 (interna)**
 > Edição suportada: macOS em Apple Silicon (M1 ou mais recente), macOS 13+. Windows e Linux são experimentais.
@@ -120,8 +120,21 @@ O workflow escreve uma nota curta. Proposta para substituir no rascunho antes de
 | Checksum com o nome novo | ✅ `shasum -a 256 -c` → OK | local |
 | Smoke (1.º e 2.º arranque, encerramento limpo) | ✅ darwin-arm64 | `scripts/desktop-smoke.mjs` |
 | E2E desktop sem rede | ✅ 1/1 (10,5 s) | `pnpm test:desktop:e2e` |
-| Workflow `desktop-release.yml` | ⚠️ Nunca correu. Os passos de build e pacote são os mesmos do `desktop.yml`, que passa. O job `draft` só corre com uma tag | Revisto à mão: `--draft --verify-tag`, permissões `contents: write` só nesse job |
+| Workflow `desktop-release.yml` | ✅ Correu pela primeira vez com a tag `v0.1.0` (2026-11-29): os 3 pacotes e o job `draft` passaram | Run 46242254232 (§3.1) |
 | App empacotada instalada, com o Porta-chaves real, IA local e reinícios | ❌ Não verificado | Checklist G2 (precisa de uma pessoa) |
+
+### 3.1 Rascunho v0.1.0 (2026-11-29)
+
+| Verificação | Resultado |
+|---|---|
+| Tag | `v0.1.0`, anotada, em `a9d72e0` (merge do PR #77) |
+| Workflow `desktop-release.yml` | ✅ run 46242254232: `package` macOS, Windows e Linux, e `draft` |
+| Release | **Rascunho** "Web Content Flow 0.1.0", não é pré-release. `releases/latest` continua a responder 404, por isso a app não a vê e nada está público |
+| Artefactos | `web-content-flow-0.1.0-macos-arm64.dmg` (238 MB), `web-content-flow-0.1.0-win32-x64.zip` (213 MB), `web-content-flow-0.1.0-linux-x64.tar.gz` (169 MB), `web-content-flow_0.1.0_amd64.deb` (131 MB), `SHA256SUMS.txt` |
+| Checksums | ✅ As quatro linhas do `SHA256SUMS.txt` são iguais ao `digest` SHA-256 que o GitHub calcula para cada asset, e os nomes coincidem (sem renomeação). Verificado pela API, sem descarregar os pacotes |
+| SHA-256 do `.dmg` | `352feb67d3865b991cb27f66420a6b816aaa7f764be0a7e8e5a729622bba9346` |
+| Notas | Texto da §2.5 |
+| Checklist de aceitação (G2) | ⏳ Por fazer, com este `.dmg` |
 
 ## 4. Riscos aceites para uma release interna
 

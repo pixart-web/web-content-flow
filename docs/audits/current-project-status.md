@@ -13,7 +13,7 @@ Documentos relacionados: [arquitetura local-first e estado do backlog LF](../tec
 |---|---|
 | O que é o produto hoje? | Uma app **local-first**: desktop Electron (macOS, Windows, Linux) com PostgreSQL embebido, worker local e IA local via Ollama. Também corre como servidor privado (Docker Compose), ao qual a app desktop se pode ligar. Nenhum serviço pago ou cloud é obrigatório. |
 | O `main` está verde? | **Sim.** Os workflows CI, Server e Desktop passaram em `30711e0`. Localmente também passaram lint, typecheck, tokens, 273 testes unitários, testes desktop, `migrate:check`, build desktop, `.dmg`, smoke e E2E desktop sem rede (§3). |
-| Há uma versão instalável? | **Há pacotes sem assinatura**, gerados em cada push ao `main`: `.dmg` arm64 com assinatura ad-hoc, `.zip` Windows, `.deb` e `.tar.gz` Linux. **Ainda não foi publicada nenhuma release.** A v0.1.0 interna está em preparação ([ops/21](../operations/21-release-v0.1.0-readiness.md)). |
+| Há uma versão instalável? | **Há pacotes sem assinatura**, gerados em cada push ao `main`: `.dmg` arm64 com assinatura ad-hoc, `.zip` Windows, `.deb` e `.tar.gz` Linux. **Nenhuma release foi publicada.** A v0.1.0 interna existe como **rascunho** desde 2026-11-29 (tag `v0.1.0` em `a9d72e0`) e é distribuída a partir dele, depois da checklist ([ops/21](../operations/21-release-v0.1.0-readiness.md)). |
 | A IA local funciona? | **Sim, no perfil Standard (32 GB):** `gemma4:12b-it-qat` passa todos os casos da suite 1.6.0 com 0 alegações inventadas. **O perfil Essential (16 GB) não tem modelo aprovado** (LF-19); nesses computadores a geração fica em mock ou usa um servidor privado. A revisão humana continua obrigatória (ADR-077). |
 | A interface está fechada? | **Sim, com uma exceção.** O redesign Studio (S0–S6) foi integrado, com axe WCAG 2.2 AA sem violações e zoom a 200% verificado. Falta o teste com VoiceOver, que tem de ser feito por uma pessoa. |
 | O que falta para distribuir sem avisos? | Assinatura Apple (Developer ID + notarização) e certificado Windows. São decisões e custos do dono do produto. Sem eles não há atualizações automáticas. |
@@ -26,8 +26,8 @@ Documentos relacionados: [arquitetura local-first e estado do backlog LF](../tec
 | `main` | `30711e0`, sem alterações por integrar. Nenhum PR aberto | `git status`, `gh pr list` |
 | Proteção do `main` | **Nenhuma.** Os merges só acontecem com autorização explícita do dono e com o CI verde | API `branches/main/protection` → 404 |
 | Ramos | `main`. `exp/lf19-product-grounding` guarda uma experiência e não é para integrar. `spike/l0` é histórico. Há dois ramos remotos do Dependabot sem PR | `git branch -a` |
-| Tags e releases | **Nenhuma** | `gh release list` |
-| Workflows | `ci.yml` (validação, testes, E2E web), `server.yml` (imagem do servidor privado), `desktop.yml` (build, testes, smoke, E2E e pacotes nos 3 SO), `desktop-release.yml` (tag `vX.Y.Z` → release em rascunho; nunca correu) | `.github/workflows/` |
+| Tags e releases | Tag `v0.1.0` (`a9d72e0`). Release v0.1.0 em **rascunho**, não publicada (2026-11-29) | `gh release list` |
+| Workflows | `ci.yml` (validação, testes, E2E web), `server.yml` (imagem do servidor privado), `desktop.yml` (build, testes, smoke, E2E e pacotes nos 3 SO), `desktop-release.yml` (tag `vX.Y.Z` → release em rascunho; correu pela 1.ª vez com a `v0.1.0`, com sucesso) | `.github/workflows/` |
 | PRs integrados desde a auditoria de 13/11 | #1–#76 (exceto os fechados #7–#14, #27–#30, #45). Os últimos são #69–#72 (Studio S3–S6), #73–#74 (LF-19), #75 (zoom 200%) e #76 (aviso de atualizações) | `gh pr list --state merged` |
 
 ## 3. Verificações executadas (2026-11-28, `30711e0`)
@@ -80,7 +80,7 @@ O plano para o Essential com modelos de 7–8B está em [56](../technical/56-lf1
 |---|---|---|---|
 | R-01 | O repositório é público, por isso uma release publicada é pública | Decisão D-7 | **Resolvido (2026-11-28):** a v0.1.0 é distribuída a partir do rascunho, sem publicar (ops/21 §2.4) |
 | R-02 | A app empacotada instalada nunca foi testada de ponta a ponta por uma pessoa (Porta-chaves real, primeiro arranque, IA local) | Validação | **Sim.** É a [checklist de aceitação](../operations/20-desktop-macos-acceptance-checklist.md) |
-| R-03 | O workflow `desktop-release.yml` nunca correu | Técnico | Não: o rascunho é reversível, e os passos de build e pacote são os mesmos do `desktop.yml`, que passa |
+| R-03 | O workflow `desktop-release.yml` nunca tinha corrido | Técnico | **Resolvido (2026-11-29):** correu com a `v0.1.0` e criou o rascunho. Os checksums conferem |
 | R-04 | Sem assinatura Apple: Gatekeeper bloqueia, e o macOS 15+ exige "Abrir mesmo assim" em Definições do Sistema | Custo / decisão | Não, para uso interno com instruções |
 | R-05 | Com assinatura ad-hoc, cada versão nova tem outra identidade; o Porta-chaves pode pedir autorização ao abrir depois de atualizar | Técnico | Não, mas está por verificar (checklist §J) |
 | R-06 | Essential (16 GB) sem modelo aprovado | Produto | Não: a app explica e fica em mock |
@@ -101,7 +101,7 @@ O plano para o Essential com modelos de 7–8B está em [56](../technical/56-lf1
 ## 8. Próximos passos recomendados
 
 1. ~~Decidir como distribuir a v0.1.0~~: a partir do rascunho (decidido a 2026-11-28).
-2. Executar a [checklist de aceitação macOS](../operations/20-desktop-macos-acceptance-checklist.md) com um `.dmg` do CI.
-3. Criar a tag `v0.1.0` (com autorização) e correr a checklist com o `.dmg` do rascunho. Se passar, distribuir a partir do rascunho, sem publicar.
+2. ~~Criar a tag `v0.1.0`~~: feito a 2026-11-29. O rascunho tem os 4 pacotes e o `SHA256SUMS.txt`.
+3. Executar a [checklist de aceitação macOS](../operations/20-desktop-macos-acceptance-checklist.md) com o `.dmg` do rascunho. Se passar, distribuir a partir do rascunho, sem publicar.
 4. LF-19: decidir se se descarregam os candidatos de 7–8B e se se arranja um Mac com 16 GB ([56](../technical/56-lf19-7-8b-evaluation-plan.md)).
 5. Fazer o teste com VoiceOver.

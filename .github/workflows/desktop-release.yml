@@ -49,6 +49,11 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: node scripts/package-linux.mjs
+      - name: Install NSIS 3.13 (Windows)
+        if: runner.os == 'Windows'
+        # Approved by the owner (2026-11-30): official NSIS installer through
+        # Chocolatey, pinned; GitHub's Windows images no longer include NSIS.
+        run: choco install nsis --version=3.13.0 --no-progress -y
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: node scripts/package-windows.mjs
@@ -64,6 +69,7 @@ jobs:
             dist/release/*.tar.gz
             dist/release/*.AppImage
             dist/release/*.zip
+            dist/release/*-setup.exe
           if-no-files-found: error
           retention-days: 7
 

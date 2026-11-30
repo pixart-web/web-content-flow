@@ -124,7 +124,12 @@ Diferenças por sistema encontradas e corrigidas no CI:
   - **Por confirmar por uma pessoa:** o diálogo real em Windows e Linux. O CI verifica que o script do Windows Hello carrega e lê a disponibilidade, e que o polkit aceita a regra.
 - **Hardware real:** o CI não tem GPU nem Ollama. A IA local em Windows e Linux (CUDA, CPU) ainda não foi testada.
 - **Assinatura:** um certificado de assinatura de código para Windows evita o aviso do SmartScreen. Linux não precisa.
-- **Instaladores:** um instalador NSIS ou MSI (atalhos, desinstalação) fica para depois do `.zip`.
+- **Instalador Windows (LF-22, 2026-11-30):** além do `.zip`, o `scripts/package-windows.mjs` gera `web-content-flow-<versão>-win32-x64-setup.exe` com o NSIS 3.13. As máquinas Windows do GitHub já não o trazem, por isso o CI instala-o com o Chocolatey, numa versão fixada. O dono aprovou este download.
+  - Instala só para o utilizador, em `%LOCALAPPDATA%\Programs\Web Content Flow`, sem pedir direitos de administrador.
+  - Cria um atalho no menu Iniciar e uma entrada em "Aplicações instaladas", com o desinstalador.
+  - Instalar por cima substitui só os ficheiros da app. Desinstalar não toca nos projetos em `%APPDATA%\Web Content Flow`.
+  - O CI instala em silêncio, instala outra vez por cima, desinstala e confirma cada passo.
+  - Continua sem assinatura, por isso o SmartScreen avisa. `WCF_SKIP_INSTALLER=1` gera só o `.zip`, num computador sem NSIS.
 - **AppImage (LF-23, 2026-11-30):** o `scripts/package-linux.mjs` gera `web-content-flow-<versão>-linux-x64.AppImage`, além do `.deb` e do `.tar.gz`.
   - Usa o `appimagetool` 1.9.1 e o runtime type2 `20251108`, ambos com licença MIT, descarregados das releases do GitHub do projeto AppImage. O dono aprovou estes downloads.
   - Os dois ficheiros estão fixados por SHA-256 no script e ficam em cache em `node_modules/.cache/wcf-appimage`. Se o checksum não bater, o empacotamento falha.

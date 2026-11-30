@@ -256,7 +256,7 @@ package.json-like manifest
 | SO | Diretório |
 |---|---|
 | macOS | `~/Library/Application Support/WebContentFlow/` |
-| Windows | `%APPDATA%\WebContentFlow\` |
+| Windows | `%APPDATA%\WebContentFlow\` (na prática `%APPDATA%\Web Content Flow\`, ver §12.3) |
 | Linux | `~/.local/share/WebContentFlow/` |
 
 Os modelos ficam no diretório do Ollama (partilhado com outras apps) ou num diretório próprio configurável.
@@ -450,7 +450,7 @@ Base: `main` em `30711e0`, depois do PR #76. Legenda: ✅ feito · 🟡 parcial 
 | LF-19 | ⏳ | #73, #74, [48](48-local-model-evaluation-macos.md) | Seis modelos de 3–4B rejeitados ou não recomendados. O Essential continua sem modelo aprovado. Plano para 7–8B em [56](56-lf19-7-8b-evaluation-plan.md) |
 | LF-20 | 🟡 | #39–#42, #64, #76, [52](52-desktop-runtime.md) | Feito: invólucro, `.dmg` com assinatura ad-hoc, primeiro arranque, aviso de atualizações a pedido, workflow de release em rascunho. **Falta (depende do dono):** Developer ID, notarização, atualizações automáticas com instalação |
 | LF-21 | ✅ | #63, #72 | E2E Playwright contra o build desktop, com guarda sem rede, nos 3 SO do CI. Não cobre a app empacotada nem o Ollama real |
-| LF-22 | 🟡 | #43, #55 | `.zip` portátil sem assinatura, verificado no CI. **Falta:** instalador NSIS/MSI, certificado, testes em hardware real (CUDA/CPU) |
+| LF-22 | 🟡 | #43, #55, instalador NSIS | `.zip` portátil e instalador NSIS por utilizador (`-setup.exe`), sem assinatura, instalados e desinstalados no CI. **Falta:** certificado e testes em hardware real (CUDA/CPU) |
 | LF-23 | 🟡 | #43, #55, AppImage | `.deb`, `.tar.gz` e AppImage (x64, `appimagetool` fixado por SHA-256), regra polkit no `.deb`. **Falta:** testes em hardware real |
 | LF-24 | ✅ | #48, [53](53-skills-and-client-knowledge.md) | Formato de pacote e módulos como skills |
 | LF-25 | ✅ | #49–#51, #56–#61, [54](54-client-knowledge-results.md) | bge-m3, `pgvector`, isolamento por projeto, revisão de alegações (B5) ligada por omissão |
@@ -468,6 +468,6 @@ Base: `main` em `30711e0`, depois do PR #76. Legenda: ✅ feito · 🟡 parcial 
 
 - **Atualizações (§4.2):** o `electron-updater` não foi adotado. Sem assinatura, uma app não se atualiza sozinha em segurança. A app verifica a pedido e abre a página da release (#76); a instalação é manual, por cima da versão anterior.
 - **Empacotamento:** o electron-builder foi abandonado na L4d, por incluir 839 MB de dependências e cortar o servidor standalone. Os pacotes são feitos por scripts próprios (`scripts/package-*.mjs`).
-- **Diretório de dados no macOS:** `~/Library/Application Support/Web Content Flow/`, e não `WebContentFlow/`.
+- **Diretório de dados:** `~/Library/Application Support/Web Content Flow/` no macOS e `%APPDATA%\Web Content Flow\` no Windows, e não `WebContentFlow/`.
 - **Arquitetura do pacote macOS:** só Apple Silicon (arm64). Os Macs Intel não estão cobertos.
 - **Primeira release:** preparada para a v0.1.0 interna. Os requisitos e a recomendação GO/NO-GO estão em [ops/21](../operations/21-release-v0.1.0-readiness.md).

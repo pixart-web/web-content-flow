@@ -244,6 +244,21 @@ describe("OllamaProvider (C-03)", () => {
     });
   });
 
+  it("sends num_ctx only when configured", async () => {
+    const baseUrl = await runtime({
+      body: { message: { content: JSON.stringify(valid) } },
+    });
+    await new OllamaProvider({ baseUrl, numCtx: 8192 }).generateStructured(
+      request(),
+      Output,
+    );
+    expect(lastRequest?.body.options).toEqual({
+      temperature: 0.2,
+      num_ctx: 8192,
+      num_predict: 800,
+    });
+  });
+
   it("disables thinking by default and supports json and prompted modes", async () => {
     const reply = {
       body: { message: { content: JSON.stringify(valid) }, eval_count: 5 },
@@ -269,6 +284,7 @@ describe("OllamaProvider (C-03)", () => {
     }).generateStructured(request(), Output);
     expect(lastRequest?.body.format).toBeUndefined();
     expect(lastRequest?.body.think).toBe(true);
+    expect(lastRequest?.body.options).not.toHaveProperty("num_ctx");
     const messages = lastRequest?.body.messages as { content: string }[];
     expect(messages[0]!.content).toContain("JSON Schema");
   });

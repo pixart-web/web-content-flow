@@ -104,6 +104,23 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: node scripts/package-windows.mjs
+      - name: Installer install and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/release/*-setup.exe | Select-Object -First 1
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\Web Content Flow"
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WebContentFlow"
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          if (-not (Test-Path (Join-Path $dir "Web Content Flow.exe"))) { throw "not installed" }
+          if (-not (Test-Path (Join-Path $dir "resources\app\main.mjs"))) { throw "app files missing" }
+          if (-not (Test-Path (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Web Content Flow.lnk"))) { throw "no shortcut" }
+          if (-not (Test-Path $key)) { throw "no uninstall entry" }
+          # Upgrade in place: running the installer again must succeed.
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          Start-Process (Join-Path $dir "Uninstall Web Content Flow.exe") -ArgumentList '/S', "_?=$dir" -Wait
+          if (Test-Path (Join-Path $dir "Web Content Flow.exe")) { throw "not uninstalled" }
+          if (Test-Path $key) { throw "uninstall entry left" }
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: node scripts/package-macos.mjs
@@ -116,5 +133,6 @@ jobs:
             dist/release/*.deb
             dist/release/*.tar.gz
             dist/release/*.zip
+            dist/release/*-setup.exe
           if-no-files-found: error
           retention-days: 14

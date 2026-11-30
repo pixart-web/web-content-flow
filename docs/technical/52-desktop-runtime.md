@@ -124,7 +124,13 @@ Diferenças por sistema encontradas e corrigidas no CI:
   - **Por confirmar por uma pessoa:** o diálogo real em Windows e Linux. O CI verifica que o script do Windows Hello carrega e lê a disponibilidade, e que o polkit aceita a regra.
 - **Hardware real:** o CI não tem GPU nem Ollama. A IA local em Windows e Linux (CUDA, CPU) ainda não foi testada.
 - **Assinatura:** um certificado de assinatura de código para Windows evita o aviso do SmartScreen. Linux não precisa.
-- **Instaladores:** um instalador NSIS ou MSI (atalhos, desinstalação) e um AppImage ficam para depois do `.zip` e do `.deb`.
+- **Instalador Windows (LF-22, 2026-11-30):** além do `.zip`, o `scripts/package-windows.mjs` gera `web-content-flow-<versão>-win32-x64-setup.exe` com o NSIS, que já vem instalado nas máquinas Windows do GitHub.
+  - Instala só para o utilizador, em `%LOCALAPPDATA%\Programs\Web Content Flow`, sem pedir direitos de administrador.
+  - Cria um atalho no menu Iniciar e uma entrada em "Aplicações instaladas", com o desinstalador.
+  - Instalar por cima substitui só os ficheiros da app. Desinstalar não toca nos projetos em `%APPDATA%\Web Content Flow`.
+  - O CI instala em silêncio, instala outra vez por cima, desinstala e confirma cada passo.
+  - Continua sem assinatura, por isso o SmartScreen avisa. `WCF_SKIP_INSTALLER=1` gera só o `.zip`, num computador sem NSIS.
+- **AppImage (LF-23):** continua por fazer. Precisa do `appimagetool`, um binário descarregado de fora, e isso exige a aprovação do dono. O `.deb` e o `.tar.gz` cobrem o Linux até lá.
 
 ## Teste E2E da app desktop (LF-21, 2026-11-20)
 

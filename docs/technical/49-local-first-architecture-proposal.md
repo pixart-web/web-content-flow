@@ -451,7 +451,7 @@ Base: `main` em `30711e0`, depois do PR #76. Legenda: ✅ feito · 🟡 parcial 
 | LF-20 | 🟡 | #39–#42, #64, #76, [52](52-desktop-runtime.md) | Feito: invólucro, `.dmg` com assinatura ad-hoc, primeiro arranque, aviso de atualizações a pedido, workflow de release em rascunho. **Falta (depende do dono):** Developer ID, notarização, atualizações automáticas com instalação |
 | LF-21 | ✅ | #63, #72 | E2E Playwright contra o build desktop, com guarda sem rede, nos 3 SO do CI. Não cobre a app empacotada nem o Ollama real |
 | LF-22 | 🟡 | #43, #55 | `.zip` portátil sem assinatura, verificado no CI. **Falta:** instalador NSIS/MSI, certificado, testes em hardware real (CUDA/CPU) |
-| LF-23 | 🟡 | #43, #55 | `.deb` e `.tar.gz`, regra polkit no `.deb`. **Falta:** AppImage e testes em hardware real |
+| LF-23 | 🟡 | #43, #55, AppImage | `.deb`, `.tar.gz` e AppImage (x64, `appimagetool` fixado por SHA-256), regra polkit no `.deb`. **Falta:** testes em hardware real |
 | LF-24 | ✅ | #48, [53](53-skills-and-client-knowledge.md) | Formato de pacote e módulos como skills |
 | LF-25 | ✅ | #49–#51, #56–#61, [54](54-client-knowledge-results.md) | bge-m3, `pgvector`, isolamento por projeto, revisão de alegações (B5) ligada por omissão |
 | LF-26 | ✅ | #52, [ops/19](../operations/19-private-server.md) | Docker Compose do servidor privado |

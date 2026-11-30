@@ -62,6 +62,7 @@ jobs:
             dist/release/*.dmg
             dist/release/*.deb
             dist/release/*.tar.gz
+            dist/release/*.AppImage
             dist/release/*.zip
           if-no-files-found: error
           retention-days: 7

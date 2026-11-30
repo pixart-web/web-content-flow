@@ -1,5 +1,5 @@
 // L5: packages dist/desktop (built ON Windows) into a portable .zip and, with
-// NSIS (makensis, preinstalled on GitHub's Windows runners), a per-user
+// NSIS (makensis; the CI installs NSIS 3.13 with Chocolatey), a per-user
 // installer: no administrator rights, Start menu shortcut, uninstaller in
 // "Installed apps". Projects in %APPDATA% are never touched by it.
 // Unsigned: Windows SmartScreen warns until a code-signing certificate is

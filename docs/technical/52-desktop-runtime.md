@@ -124,7 +124,7 @@ Diferenças por sistema encontradas e corrigidas no CI:
   - **Por confirmar por uma pessoa:** o diálogo real em Windows e Linux. O CI verifica que o script do Windows Hello carrega e lê a disponibilidade, e que o polkit aceita a regra.
 - **Hardware real:** o CI não tem GPU nem Ollama. A IA local em Windows e Linux (CUDA, CPU) ainda não foi testada.
 - **Assinatura:** um certificado de assinatura de código para Windows evita o aviso do SmartScreen. Linux não precisa.
-- **Instalador Windows (LF-22, 2026-11-30):** além do `.zip`, o `scripts/package-windows.mjs` gera `web-content-flow-<versão>-win32-x64-setup.exe` com o NSIS, que já vem instalado nas máquinas Windows do GitHub.
+- **Instalador Windows (LF-22, 2026-11-30):** além do `.zip`, o `scripts/package-windows.mjs` gera `web-content-flow-<versão>-win32-x64-setup.exe` com o NSIS 3.13. As máquinas Windows do GitHub já não o trazem, por isso o CI instala-o com o Chocolatey, numa versão fixada. O dono aprovou este download.
   - Instala só para o utilizador, em `%LOCALAPPDATA%\Programs\Web Content Flow`, sem pedir direitos de administrador.
   - Cria um atalho no menu Iniciar e uma entrada em "Aplicações instaladas", com o desinstalador.
   - Instalar por cima substitui só os ficheiros da app. Desinstalar não toca nos projetos em `%APPDATA%\Web Content Flow`.

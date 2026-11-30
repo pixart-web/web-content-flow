@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { WorkflowPanel } from "@/features/workflow/workflow-panel";
 import { notFound } from "next/navigation";
 
 import { FoundationCopySnapshotSchema } from "@/domain/content/content-schemas";
@@ -120,6 +122,7 @@ export default async function ContentItemPage({
             Planning only — no content was published or externally scheduled.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <CalendarItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -202,6 +205,7 @@ export default async function ContentItemPage({
             available.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <VideoItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -267,6 +271,7 @@ export default async function ContentItemPage({
             publishing.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <AdsItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -340,6 +345,7 @@ export default async function ContentItemPage({
             Existing content does not change when the Brand Profile changes.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <SocialItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -398,6 +404,7 @@ export default async function ContentItemPage({
             Existing content does not change when the Brand Profile changes.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <WebsitePageEditor
           projectId={projectId}
           itemId={item.id}
@@ -466,6 +473,7 @@ export default async function ContentItemPage({
             Review factual claims and publication requirements before use.
           </p>
         </header>
+        <WorkflowPanel item={item} />
         <CopyItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -536,6 +544,7 @@ export default async function ContentItemPage({
           Existing content does not change when the Brand Profile changes.
         </p>
       </header>
+      <WorkflowPanel item={item} />
       <ContentItemEditor
         currentVersionId={item.currentVersion.id}
         itemId={item.id}

@@ -3,4 +3,4 @@
  * release contract with the database without exposing the identity publicly.
  */
 export const EXPECTED_DATABASE_MIGRATION =
-  "20261116081234_client_knowledge" as const;
+  "20261130220000_activity_events" as const;

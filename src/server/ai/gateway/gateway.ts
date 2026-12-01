@@ -82,6 +82,9 @@ const runtimeFactories: Readonly<Record<string, RuntimeFactory>> = {
       baseUrl: env.AI_OLLAMA_BASE_URL,
       structuredMode: env.AI_OLLAMA_STRUCTURED_MODE,
       think: env.AI_OLLAMA_THINK,
+      ...(env.AI_OLLAMA_NUM_CTX === undefined
+        ? {}
+        : { numCtx: env.AI_OLLAMA_NUM_CTX }),
     });
   },
   "openai-compatible": (env) => {

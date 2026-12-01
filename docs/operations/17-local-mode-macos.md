@@ -60,6 +60,7 @@ Keep `AI_PROVIDER_DEFAULT=MOCK` and `AI_REAL_GENERATION_ENABLED=false` unless yo
 
 - `qwen3.5` models need `AI_OLLAMA_STRUCTURED_MODE=prompted`: Ollama answers "structured output is unavailable" to a schema for them.
 - Leave `AI_OLLAMA_THINK=false`: with thinking on, the model spends its output budget reasoning and returns no JSON.
+- `AI_OLLAMA_NUM_CTX` (optional, 2048–131072) sets the context window per request (`options.num_ctx`). Empty keeps the Ollama service default. Use it to save memory on 16 GB Macs. Do not change `OLLAMA_CONTEXT_LENGTH` on the service: it is shared with other apps.
 
 **MLX instead of Ollama:** run an OpenAI-compatible server such as `mlx_lm.server --model <repo> --port 8080`, then set `AI_OPENAI_COMPATIBLE_BASE_URL=http://127.0.0.1:8080`, `AI_OPENAI_COMPATIBLE_MODEL=<repo>` and `AI_OPENAI_COMPATIBLE_STRUCTURED_MODE=json_mode` (or `prompted`). Not evaluated yet.
 

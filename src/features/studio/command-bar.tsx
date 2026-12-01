@@ -35,11 +35,25 @@ export function CommandBar({ commands }: { commands: StudioCommand[] }) {
   const results = useMemo(() => {
     const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return commands;
-    return commands.filter((command) => {
+    const found = commands.filter((command) => {
       const text =
         `${command.label} ${command.detail ?? ""} ${command.group}`.toLocaleLowerCase();
       return terms.every((term) => text.includes(term));
     });
+    const trimmed = query.trim();
+    // Always offer the global search for what was typed.
+    return trimmed.length >= 2
+      ? [
+          ...found,
+          {
+            id: "search",
+            group: "Search",
+            label: `Search everything for “${trimmed}”`,
+            detail: "Projects, content and knowledge",
+            href: `/app/search?q=${encodeURIComponent(trimmed)}`,
+          },
+        ]
+      : found;
   }, [commands, query]);
 
   useEffect(() => {

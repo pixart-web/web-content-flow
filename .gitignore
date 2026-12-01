@@ -36,3 +36,4 @@ eval-reports/
 
 # L7 private server settings (secrets)
 .env.server
+/.data/

@@ -178,6 +178,7 @@ model User {
   usageReservations     UsageReservation[]
   passwordResetTokens   PasswordResetToken[]
   contentExports        ContentExport[]
+  integrations          UserIntegration[]
 }
 
 model Account {
@@ -238,6 +239,8 @@ model Project {
   contentExports               ContentExport[]
   knowledgeDocuments           KnowledgeDocument[]
   knowledgeChunks              KnowledgeChunk[]
+  activityEvents               ActivityEvent[]
+  videoRenders                 VideoRender[]
   currentBrandProfileVersionId String?              @unique
   currentBrandProfileVersion   BrandProfileVersion? @relation("CurrentBrandProfileVersion", fields: [currentBrandProfileVersionId], references: [id], onDelete: SetNull)
   user                         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -612,4 +615,65 @@ model KnowledgeChunk {
 
   @@unique([documentId, ordinal])
   @@index([projectId, embeddingModel])
+}
+
+// Activity history and audit trail (approval workflow): events that no other
+// table records, such as a content status change. Additive and local.
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  projectId   String
+  actorUserId String?
+  kind        String
+  subjectType String?
+  subjectId   String?
+  summary     String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+}
+
+// Video Studio: one rendered clip from a script scene, made by a local
+// ComfyUI or (opt-in, paid) MiniMax. The file lives in MEDIA_DIR.
+model VideoRender {
+  id               String    @id @default(cuid())
+  projectId        String
+  contentItemId    String?
+  actorUserId      String?
+  provider         String
+  model            String
+  label            String
+  prompt           String
+  params           Json
+  status           String    @default("QUEUED")
+  providerTaskId   String?
+  outputFile       String?
+  outputBytes      Int?
+  errorMessage     String?
+  estimatedCostUsd Float?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  completedAt      DateTime?
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([contentItemId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+// Optional external services configured by the owner (ComfyUI, MiniMax).
+// `encryptedSecret` is AES-256-GCM with a key derived from AUTH_SECRET.
+model UserIntegration {
+  id              String   @id @default(cuid())
+  userId          String
+  provider        String
+  config          Json
+  encryptedSecret String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
 }

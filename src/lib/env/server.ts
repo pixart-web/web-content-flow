@@ -108,6 +108,14 @@ export const serverEnvSchema = z
       (value) => (value === "" ? undefined : value),
       z.coerce.number().int().min(2048).max(131_072).optional(),
     ),
+    // Video Studio: rendered clips are files here (desktop: the app's data
+    // folder). Unset = .data/media in the working directory.
+    MEDIA_DIR: optionalTextFromEnv(1000),
+    // Local ComfyUI for video rendering; the default is ComfyUI's own port.
+    COMFYUI_BASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.url().default("http://127.0.0.1:8188"),
+    ),
     AI_OPENAI_COMPATIBLE_BASE_URL: optionalUrlFromEnv,
     AI_OPENAI_COMPATIBLE_MODEL: optionalTextFromEnv(200),
     AI_OPENAI_COMPATIBLE_API_KEY: optionalSecretFromEnv(8),
@@ -435,6 +443,8 @@ export function getServerEnv(): ServerEnv {
     AI_OLLAMA_STRUCTURED_MODE: process.env.AI_OLLAMA_STRUCTURED_MODE,
     AI_OLLAMA_THINK: process.env.AI_OLLAMA_THINK,
     AI_OLLAMA_NUM_CTX: process.env.AI_OLLAMA_NUM_CTX,
+    MEDIA_DIR: process.env.MEDIA_DIR,
+    COMFYUI_BASE_URL: process.env.COMFYUI_BASE_URL,
     AI_OPENAI_COMPATIBLE_BASE_URL: process.env.AI_OPENAI_COMPATIBLE_BASE_URL,
     AI_OPENAI_COMPATIBLE_MODEL: process.env.AI_OPENAI_COMPATIBLE_MODEL,
     AI_OPENAI_COMPATIBLE_API_KEY: process.env.AI_OPENAI_COMPATIBLE_API_KEY,

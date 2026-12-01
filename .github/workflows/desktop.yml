@@ -101,6 +101,12 @@ jobs:
         run: |
           node scripts/package-linux.mjs
           dpkg-deb -c dist/release/*.deb | grep -q "usr/share/polkit-1/actions/com.webcontentflow.desktop.policy"
+          # LF-23: the AppImage holds the app and no setuid sandbox helper.
+          appimage=$(ls dist/release/*.AppImage)
+          cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$appimage" --appimage-extract > /dev/null
+          test -x squashfs-root/AppRun
+          test -f squashfs-root/usr/lib/web-content-flow/resources/app/main.mjs
+          test ! -e squashfs-root/usr/lib/web-content-flow/chrome-sandbox
       - name: Install NSIS 3.13 (Windows)
         if: runner.os == 'Windows'
         # Approved by the owner (2026-11-30): official NSIS installer through
@@ -137,6 +143,7 @@ jobs:
             dist/release/*.dmg
             dist/release/*.deb
             dist/release/*.tar.gz
+            dist/release/*.AppImage
             dist/release/*.zip
             dist/release/*-setup.exe
           if-no-files-found: error

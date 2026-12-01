@@ -130,7 +130,13 @@ Diferenças por sistema encontradas e corrigidas no CI:
   - Instalar por cima substitui só os ficheiros da app. Desinstalar não toca nos projetos em `%APPDATA%\Web Content Flow`.
   - O CI instala em silêncio, instala outra vez por cima, desinstala e confirma cada passo.
   - Continua sem assinatura, por isso o SmartScreen avisa. `WCF_SKIP_INSTALLER=1` gera só o `.zip`, num computador sem NSIS.
-- **AppImage (LF-23):** continua por fazer. Precisa do `appimagetool`, um binário descarregado de fora, e isso exige a aprovação do dono. O `.deb` e o `.tar.gz` cobrem o Linux até lá.
+- **AppImage (LF-23, 2026-11-30):** o `scripts/package-linux.mjs` gera `web-content-flow-<versão>-linux-x64.AppImage`, além do `.deb` e do `.tar.gz`.
+  - Usa o `appimagetool` 1.9.1 e o runtime type2 `20251108`, ambos com licença MIT, descarregados das releases do GitHub do projeto AppImage. O dono aprovou estes downloads.
+  - Os dois ficheiros estão fixados por SHA-256 no script e ficam em cache em `node_modules/.cache/wcf-appimage`. Se o checksum não bater, o empacotamento falha.
+  - A AppImage não pode ter o `chrome-sandbox` setuid, por isso não o inclui. O Chromium usa então o sandbox de user namespaces. A app nunca corre com `--no-sandbox`.
+  - **Limitação:** nas distribuições que bloqueiam os user namespaces sem privilégios, como o Ubuntu 24.04 com o AppArmor por omissão, a AppImage não arranca. Nessas, usa-se o `.deb`.
+  - Tal como no `.tar.gz`, a regra polkit não é instalada, por isso a reposição da password pelo sistema responde `unavailable`.
+  - O CI extrai a AppImage e verifica o `AppRun`, os ficheiros da app e a ausência do `chrome-sandbox`. `WCF_SKIP_APPIMAGE=1` gera só o `.deb` e o `.tar.gz`.
 
 ## Teste E2E da app desktop (LF-21, 2026-11-20)
 

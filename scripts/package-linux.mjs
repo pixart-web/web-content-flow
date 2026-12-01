@@ -1,8 +1,14 @@
-// L5: packages dist/desktop (built ON Linux) into a .tar.gz and a .deb.
-// Same approach as package-macos.mjs: copy Electron, rename, ship the app as
-// built. Electron's chrome-sandbox must be setuid root, which the .deb sets.
+// L5: packages dist/desktop (built ON Linux) into a .tar.gz, a .deb and (x64)
+// an AppImage. Same approach as package-macos.mjs: copy Electron, rename, ship
+// the app as built. Electron's chrome-sandbox must be setuid root, which the
+// .deb sets; the AppImage cannot, so it drops the helper and Chromium uses the
+// user-namespace sandbox instead (never --no-sandbox).
+// LF-23: appimagetool and its runtime are pinned GitHub release assets (MIT),
+// checked against SHA-256 before use and cached in node_modules/.cache.
 // Usage: pnpm build:desktop && node scripts/package-linux.mjs
+// WCF_SKIP_APPIMAGE=1 builds only the .tar.gz and the .deb.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   cpSync,
@@ -11,6 +17,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -36,7 +43,7 @@ const run = (command, args, cwd) =>
 rmSync(release, { recursive: true, force: true });
 mkdirSync(release, { recursive: true });
 
-console.warn("1/3 app directory");
+console.warn("1/4 app directory");
 cpSync(join(root, "node_modules", "electron", "dist"), appDir, {
   recursive: true,
   verbatimSymlinks: true,
@@ -48,7 +55,7 @@ cpSync(desktop, join(appDir, "resources", "app"), {
   verbatimSymlinks: true,
 });
 
-console.warn("2/3 tar.gz");
+console.warn("2/4 tar.gz");
 run(
   "tar",
   [
@@ -59,7 +66,7 @@ run(
   release,
 );
 
-console.warn("3/3 .deb");
+console.warn("3/4 .deb");
 const deb = join(release, "deb");
 const installDir = join(deb, "opt", name);
 cpSync(appDir, installDir, { recursive: true, verbatimSymlinks: true });
@@ -110,4 +117,77 @@ run("dpkg-deb", [
   join(release, `${name}_${version}_${debArch}.deb`),
 ]);
 rmSync(deb, { recursive: true, force: true });
+
+if (process.env.WCF_SKIP_APPIMAGE === "1" || arch !== "x64") {
+  console.warn(`Ready: ${release} (no AppImage)`);
+  process.exit(0);
+}
+console.warn("4/4 AppImage");
+const tools = {
+  appimagetool: {
+    url: "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage",
+    sha256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
+  },
+  runtime: {
+    url: "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
+    sha256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
+  },
+};
+const cache = join(root, "node_modules", ".cache", "wcf-appimage");
+mkdirSync(cache, { recursive: true });
+const tool = {};
+for (const [key, { url, sha256 }] of Object.entries(tools)) {
+  const file = join(cache, `${key}-${sha256.slice(0, 12)}`);
+  if (!existsSync(file)) {
+    // GitHub's release CDN fails now and then: retry before giving up.
+    let response;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      response = await fetch(url).catch(() => undefined);
+      if (response?.ok) break;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
+    }
+    if (!response?.ok)
+      throw new Error(`${key}: HTTP ${response?.status ?? "no response"}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (digest !== sha256) throw new Error(`${key}: SHA-256 mismatch`);
+    writeFileSync(file, bytes, { mode: 0o755 });
+  }
+  const digest = createHash("sha256").update(readFileSync(file)).digest("hex");
+  if (digest !== sha256) throw new Error(`${key}: cached file changed`);
+  tool[key] = file;
+}
+const appImageDir = join(release, `${product}.AppDir`);
+cpSync(appDir, join(appImageDir, "usr", "lib", name), {
+  recursive: true,
+  verbatimSymlinks: true,
+});
+// A non-setuid chrome-sandbox makes Chromium abort; without it Chromium
+// uses the unprivileged user-namespace sandbox.
+rmSync(join(appImageDir, "usr", "lib", name, "chrome-sandbox"));
+writeFileSync(
+  join(appImageDir, "AppRun"),
+  `#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/lib/${name}/${name}" "$@"\n`,
+  { mode: 0o755 },
+);
+writeFileSync(
+  join(appImageDir, `${name}.desktop`),
+  `[Desktop Entry]\nName=${product}\nExec=${name} %U\nIcon=${name}\nTerminal=false\nType=Application\nCategories=Office;\n`,
+);
+cpSync(
+  join(root, "public", "brand", "social", "apple-touch-icon.png"),
+  join(appImageDir, `${name}.png`),
+);
+symlinkSync(`${name}.png`, join(appImageDir, ".DirIcon"));
+const appImage = join(release, `${name}-${version}-linux-x64.AppImage`);
+execFileSync(
+  tool.appimagetool,
+  ["--no-appstream", "--runtime-file", tool.runtime, appImageDir, appImage],
+  {
+    stdio: "inherit",
+    // The CI runners have no FUSE: run the tool from its extracted files.
+    env: { ...process.env, ARCH: "x86_64", APPIMAGE_EXTRACT_AND_RUN: "1" },
+  },
+);
+rmSync(appImageDir, { recursive: true, force: true });
 console.warn(`Ready: ${release}`);

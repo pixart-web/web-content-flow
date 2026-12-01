@@ -28,11 +28,7 @@ export function WorkflowPanel({
           </span>
         </p>
       </div>
-      <WorkflowButtons
-        itemId={item.id}
-        status={item.status}
-        title={item.title}
-      />
+      <WorkflowButtons itemId={item.id} status={item.status} />
     </section>
   );
 }

@@ -91,15 +91,16 @@ export default async function ProjectBoardPage({
                       </p>
                       <Link
                         className="mt-1 block font-semibold break-words hover:underline"
+                        id={`board-item-${item.id}`}
                         href={`/app/projects/${projectId}/content/${item.module.toLocaleLowerCase()}/${item.id}`}
                       >
                         {item.title}
                       </Link>
                       <div className="mt-3">
                         <WorkflowButtons
+                          describedBy={`board-item-${item.id}`}
                           itemId={item.id}
                           status={item.status}
-                          title={item.title}
                         />
                       </div>
                     </li>

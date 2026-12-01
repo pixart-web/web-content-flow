@@ -9,11 +9,12 @@ import { changeContentStatusAction } from "./workflow-actions";
 export function WorkflowButtons({
   itemId,
   status,
-  title,
+  describedBy,
 }: {
   itemId: string;
   status: WorkflowStatus;
-  title: string;
+  /** Id of the element naming the item, when several items share a page. */
+  describedBy?: string | undefined;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -23,7 +24,7 @@ export function WorkflowButtons({
           <input name="from" type="hidden" value={status} />
           <input name="to" type="hidden" value={action.to} />
           <button
-            aria-label={`${action.label}: ${title}`}
+            aria-describedby={describedBy}
             className={
               action.primary
                 ? "bg-action-primary text-inverse hover:bg-action-primary-hover rounded-control min-h-9 px-3 text-xs font-semibold"

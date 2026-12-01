@@ -101,6 +101,13 @@ export const serverEnvSchema = z
     // Thinking models default to reasoning first, which spends the output
     // budget before the JSON; generation disables it unless set to true.
     AI_OLLAMA_THINK: booleanFromEnv,
+    // LF-19 route 3: per-request context window (`options.num_ctx`). Unset =
+    // the Ollama service default. Never change the shared service's
+    // OLLAMA_CONTEXT_LENGTH instead: other apps use the same service.
+    AI_OLLAMA_NUM_CTX: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(2048).max(131_072).optional(),
+    ),
     // Video Studio: rendered clips are files here (desktop: the app's data
     // folder). Unset = .data/media in the working directory.
     MEDIA_DIR: optionalTextFromEnv(1000),
@@ -435,6 +442,7 @@ export function getServerEnv(): ServerEnv {
     AI_OLLAMA_MODEL: process.env.AI_OLLAMA_MODEL,
     AI_OLLAMA_STRUCTURED_MODE: process.env.AI_OLLAMA_STRUCTURED_MODE,
     AI_OLLAMA_THINK: process.env.AI_OLLAMA_THINK,
+    AI_OLLAMA_NUM_CTX: process.env.AI_OLLAMA_NUM_CTX,
     MEDIA_DIR: process.env.MEDIA_DIR,
     COMFYUI_BASE_URL: process.env.COMFYUI_BASE_URL,
     AI_OPENAI_COMPATIBLE_BASE_URL: process.env.AI_OPENAI_COMPATIBLE_BASE_URL,

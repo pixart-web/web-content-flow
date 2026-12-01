@@ -238,6 +238,7 @@ model Project {
   contentExports               ContentExport[]
   knowledgeDocuments           KnowledgeDocument[]
   knowledgeChunks              KnowledgeChunk[]
+  activityEvents               ActivityEvent[]
   currentBrandProfileVersionId String?              @unique
   currentBrandProfileVersion   BrandProfileVersion? @relation("CurrentBrandProfileVersion", fields: [currentBrandProfileVersionId], references: [id], onDelete: SetNull)
   user                         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -612,4 +613,22 @@ model KnowledgeChunk {
 
   @@unique([documentId, ordinal])
   @@index([projectId, embeddingModel])
+}
+
+// Activity history and audit trail (approval workflow): events that no other
+// table records, such as a content status change. Additive and local.
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  projectId   String
+  actorUserId String?
+  kind        String
+  subjectType String?
+  subjectId   String?
+  summary     String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }

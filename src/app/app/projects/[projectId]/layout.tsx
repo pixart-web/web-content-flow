@@ -86,6 +86,10 @@ export default async function ProjectLayout({
           ["Content Calendar", `/app/projects/${projectId}/content/calendar`],
         ] as const)
       : []),
+    ["Board", `/app/projects/${projectId}/board`],
+    ...(websiteAvailable || copyAvailable
+      ? ([["SEO", `/app/projects/${projectId}/seo`]] as const)
+      : []),
     ["Library", `/app/projects/${projectId}/library`],
     ["Knowledge", `/app/projects/${projectId}/knowledge`],
     ["Export", `/app/projects/${projectId}/export`],

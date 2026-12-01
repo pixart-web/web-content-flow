@@ -21,6 +21,8 @@
   --color-warning: var(--color-status-warning-text);
   --color-warning-subtle: var(--color-status-warning-surface);
   --color-border-warning: var(--color-status-warning-border);
+  --color-success: var(--color-status-success-text);
+  --color-success-subtle: var(--color-status-success-surface);
   --font-interface: var(--font-loaded-interface), var(--font-interface);
   --font-display: var(--font-loaded-display), var(--font-display);
   --radius-card: var(--radius-card);

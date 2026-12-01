@@ -11,6 +11,8 @@ import {
   Settings,
   Sun,
   X,
+  ChartNoAxesColumn,
+  Search,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -33,6 +35,13 @@ function navigationItems(localMode: boolean) {
       icon: FolderKanban,
       exact: false,
     },
+    {
+      href: "/app/insights",
+      label: "Insights",
+      icon: ChartNoAxesColumn,
+      exact: false,
+    },
+    { href: "/app/search", label: "Search", icon: Search, exact: false },
     // Desktop edition: the local model is a first-class part of the app.
     ...(localMode
       ? [{ href: LOCAL_AI, label: "Local AI", icon: Cpu, exact: false }]

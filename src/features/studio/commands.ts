@@ -52,6 +52,22 @@ export function studioCommands(data: CommandSource): StudioCommand[] {
       detail: "Every content item",
       href: `/app/projects/${project.id}/library`,
     });
+    commands.push(
+      {
+        id: `b-${project.id}`,
+        group: "Modules",
+        label: `Production board · ${project.name}`,
+        detail: "Review and approve",
+        href: `/app/projects/${project.id}/board`,
+      },
+      {
+        id: `seo-${project.id}`,
+        group: "Modules",
+        label: `SEO Studio · ${project.name}`,
+        detail: "On-page analysis and structured data",
+        href: `/app/projects/${project.id}/seo`,
+      },
+    );
   }
   commands.push(
     ...(data.localMode
@@ -83,6 +99,19 @@ export function studioCommands(data: CommandSource): StudioCommand[] {
       group: "Go to",
       label: "Studio home",
       href: "/app",
+    },
+    {
+      id: "nav-insights",
+      group: "Go to",
+      label: "Insights",
+      detail: "Analytics, approvals and activity",
+      href: "/app/insights",
+    },
+    {
+      id: "nav-search",
+      group: "Go to",
+      label: "Search",
+      href: "/app/search",
     },
     {
       id: "nav-classic",

@@ -139,8 +139,15 @@ const tool = {};
 for (const [key, { url, sha256 }] of Object.entries(tools)) {
   const file = join(cache, `${key}-${sha256.slice(0, 12)}`);
   if (!existsSync(file)) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${key}: HTTP ${response.status}`);
+    // GitHub's release CDN fails now and then: retry before giving up.
+    let response;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      response = await fetch(url).catch(() => undefined);
+      if (response?.ok) break;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
+    }
+    if (!response?.ok)
+      throw new Error(`${key}: HTTP ${response?.status ?? "no response"}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== sha256) throw new Error(`${key}: SHA-256 mismatch`);

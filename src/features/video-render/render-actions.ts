@@ -11,6 +11,7 @@ import { requireUser } from "@/server/auth/require-user";
 import { getPrisma } from "@/server/db/prisma";
 import {
   cancelRender,
+  checkRenderAgain,
   createRender,
   deleteRender,
 } from "@/server/video/video-render-service";
@@ -51,6 +52,15 @@ export async function createRenderAction(
 export async function cancelRenderAction(projectId: string, renderId: string) {
   const user = await requireUser(`/app/projects/${projectId}`);
   await cancelRender(getPrisma(), { userId: user.id, renderId });
+  revalidatePath(`/app/projects/${projectId}`, "layout");
+}
+
+export async function checkRenderAgainAction(
+  projectId: string,
+  renderId: string,
+) {
+  const user = await requireUser(`/app/projects/${projectId}`);
+  await checkRenderAgain(getPrisma(), { userId: user.id, renderId });
   revalidatePath(`/app/projects/${projectId}`, "layout");
 }
 

@@ -10,6 +10,7 @@ import {
 } from "./comfy-workflow";
 import { clipPromptsFor } from "./render-prompts";
 import {
+  dimensionsFor,
   estimateMiniMaxCost,
   RenderRequestSchema,
   supportedResolutions,
@@ -23,6 +24,7 @@ const values = {
   height: 896,
   frames: 97,
   fps: 24,
+  steps: 12,
 };
 
 describe("ComfyUI workflows", () => {
@@ -46,6 +48,7 @@ describe("ComfyUI workflows", () => {
       length: 97,
     });
     expect(filled["8"]!.inputs.seed).toBe(7);
+    expect(filled["8"]!.inputs.steps).toBe(12);
     expect(filled["10"]!.inputs.fps).toBe(24);
     expect(filled["11"]!.inputs["format.codec"]).toBe("h264");
   });
@@ -91,6 +94,11 @@ describe("ComfyUI workflows", () => {
 });
 
 describe("render options", () => {
+  it("shrinks draft dimensions to multiples of 32", () => {
+    expect(dimensionsFor("9:16", "draft")).toEqual({ width: 352, height: 608 });
+    expect(dimensionsFor("9:16")).toEqual({ width: 512, height: 896 });
+  });
+
   it("estimates MiniMax cost and its resolutions", () => {
     expect(estimateMiniMaxCost("MiniMax-H3-Lite", "768P", 6)).toBe(0.24);
     expect(estimateMiniMaxCost("MiniMax-H3-Lite", "2K", 6)).toBeNull();

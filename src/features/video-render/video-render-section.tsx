@@ -9,6 +9,7 @@ import { getVideoSettings } from "@/server/video/video-settings";
 import { AutoRefresh } from "./auto-refresh";
 import {
   cancelRenderAction,
+  checkRenderAgainAction,
   createRenderAction,
   deleteRenderAction,
 } from "./render-actions";
@@ -143,13 +144,32 @@ export async function VideoRenderSection({
                     </button>
                   </form>
                 ) : (
-                  <form
-                    action={deleteRenderAction.bind(null, projectId, render.id)}
-                  >
-                    <button className="border-strong rounded-control min-h-9 border px-3 text-xs font-semibold">
-                      Delete
-                    </button>
-                  </form>
+                  <>
+                    {render.status === "FAILED" && render.providerTaskId ? (
+                      <form
+                        action={checkRenderAgainAction.bind(
+                          null,
+                          projectId,
+                          render.id,
+                        )}
+                      >
+                        <button className="border-strong rounded-control min-h-9 border px-3 text-xs font-semibold">
+                          Check again
+                        </button>
+                      </form>
+                    ) : null}
+                    <form
+                      action={deleteRenderAction.bind(
+                        null,
+                        projectId,
+                        render.id,
+                      )}
+                    >
+                      <button className="border-strong rounded-control min-h-9 border px-3 text-xs font-semibold">
+                        Delete
+                      </button>
+                    </form>
+                  </>
                 )}
               </div>
             </li>

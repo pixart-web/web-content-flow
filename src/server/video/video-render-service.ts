@@ -12,7 +12,9 @@ import {
 import {
   dimensionsFor,
   estimateMiniMaxCost,
+  type Quality,
   type RenderRequest,
+  STEPS,
 } from "@/domain/video-render/render-options";
 import type { Result } from "@/lib/result/result";
 
@@ -26,7 +28,9 @@ import { getMiniMaxKey, getVideoSettings } from "./video-settings";
 // still RUNNING after a restart are picked up again by resumeRenders.
 
 const POLL_MS = 5_000;
-const MAX_MS = 45 * 60_000;
+// Counted from when this process starts driving the render. A local video
+// model on a laptop is slow (a standard Wan clip is ~1 h on an M4).
+const MAX_MS = { comfyui: 4 * 60 * 60_000, minimax: 60 * 60_000 } as const;
 const driving = new Set<string>();
 
 type RenderError = { code: "NOT_FOUND" | "UNAVAILABLE"; message: string };
@@ -76,6 +80,7 @@ export async function createRender(
         ratio: request.ratio,
         resolution: request.resolution,
         generateAudio: request.generateAudio,
+        quality: request.quality,
       },
       estimatedCostUsd:
         request.provider === "minimax"
@@ -114,6 +119,7 @@ export async function driveRender(prisma: PrismaClient, id: string) {
       ratio: Parameters<typeof dimensionsFor>[0];
       resolution: string;
       generateAudio: boolean;
+      quality?: Quality;
     };
     const userId = render.actorUserId ?? "";
     const settings = await getVideoSettings(prisma, userId);
@@ -134,7 +140,8 @@ export async function driveRender(prisma: PrismaClient, id: string) {
           generateAudio: params.generateAudio,
         });
       else {
-        const { width, height } = dimensionsFor(params.ratio);
+        const quality = params.quality ?? "standard";
+        const { width, height } = dimensionsFor(params.ratio, quality);
         const fps = settings.comfy.fps;
         taskId = await comfySubmit(
           settings.comfy.baseUrl,
@@ -146,6 +153,7 @@ export async function driveRender(prisma: PrismaClient, id: string) {
             height,
             frames: framesFor(params.durationSeconds, fps),
             fps,
+            steps: STEPS[quality],
           }),
         );
       }
@@ -154,8 +162,10 @@ export async function driveRender(prisma: PrismaClient, id: string) {
         data: { status: "RUNNING", providerTaskId: taskId },
       });
     }
-    const started = render.createdAt.getTime();
-    while (Date.now() - started < MAX_MS) {
+    const started = Date.now();
+    const limit =
+      render.provider === "minimax" ? MAX_MS.minimax : MAX_MS.comfyui;
+    while (Date.now() - started < limit) {
       const current = await prisma.videoRender.findUnique({
         where: { id },
         select: { status: true },
@@ -193,7 +203,11 @@ export async function driveRender(prisma: PrismaClient, id: string) {
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
-    await fail(prisma, id, "The render took longer than 45 minutes.");
+    await fail(
+      prisma,
+      id,
+      `Still not finished after ${Math.round(limit / 60_000)} minutes. Use “Check again” if the provider is still working on it.`,
+    );
   } catch (error) {
     await fail(
       prisma,
@@ -212,6 +226,23 @@ export async function resumeRenders(prisma: PrismaClient, projectId: string) {
     select: { id: true },
   });
   for (const { id } of pending) void driveRender(prisma, id);
+}
+
+/** Polls a failed render again (the provider may have finished late). */
+export async function checkRenderAgain(
+  prisma: PrismaClient,
+  input: { userId: string; renderId: string },
+) {
+  const { count } = await prisma.videoRender.updateMany({
+    where: {
+      id: input.renderId,
+      status: "FAILED",
+      providerTaskId: { not: null },
+      project: { userId: input.userId },
+    },
+    data: { status: "RUNNING", errorMessage: null, completedAt: null },
+  });
+  if (count > 0) void driveRender(prisma, input.renderId);
 }
 
 export async function cancelRender(

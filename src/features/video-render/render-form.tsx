@@ -146,6 +146,25 @@ export function RenderForm({
           value={prompt}
         />
       </label>
+      {provider === "comfyui" ? (
+        <label className="text-sm font-semibold sm:col-span-2">
+          Quality
+          <select
+            className={`${field} mt-1`}
+            defaultValue="draft"
+            name="quality"
+          >
+            <option value="draft">
+              Draft: lower resolution, 12 steps (about 10–15 min per 4 s on a 32
+              GB Mac)
+            </option>
+            <option value="standard">
+              Standard: full resolution, 20 steps (about 1 hour per 4 s on a 32
+              GB Mac)
+            </option>
+          </select>
+        </label>
+      ) : null}
       {provider === "minimax" ? (
         <>
           <div className="grid grid-cols-2 gap-3">

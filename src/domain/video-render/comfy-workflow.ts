@@ -1,6 +1,6 @@
 // ComfyUI workflows in API format (Workflow → Export (API) in ComfyUI).
 // Values written as "{{prompt}}", "{{negative_prompt}}", "{{seed}}",
-// "{{width}}", "{{height}}", "{{frames}}" or "{{fps}}" are filled in for
+// "{{width}}", "{{height}}", "{{frames}}", "{{fps}}" or "{{steps}}" are filled in for
 // each clip. Without a {{prompt}} placeholder the positive CLIPTextEncode
 // node (title containing "positive", else the first one) gets the prompt.
 
@@ -21,6 +21,7 @@ export type ComfyValues = {
   height: number;
   frames: number;
   fps: number;
+  steps: number;
 };
 
 export const DEFAULT_NEGATIVE_PROMPT =
@@ -59,6 +60,7 @@ const NUMERIC: Record<string, keyof ComfyValues> = {
   "{{height}}": "height",
   "{{frames}}": "frames",
   "{{fps}}": "fps",
+  "{{steps}}": "steps",
 };
 
 /** A copy of the workflow with this clip's values filled in. */
@@ -171,7 +173,7 @@ export const LTXV_STARTER_WORKFLOW: ComfyWorkflow = {
   "7": {
     class_type: "LTXVScheduler",
     inputs: {
-      steps: 30,
+      steps: "{{steps}}",
       max_shift: 2.05,
       base_shift: 0.95,
       stretch: true,
@@ -269,7 +271,7 @@ export const WAN22_STARTER_WORKFLOW: ComfyWorkflow = {
     inputs: {
       model: ["4", 0],
       seed: "{{seed}}",
-      steps: 20,
+      steps: "{{steps}}",
       cfg: 5,
       sampler_name: "uni_pc",
       scheduler: "simple",

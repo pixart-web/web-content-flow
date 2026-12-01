@@ -125,7 +125,7 @@ Diferenças por sistema encontradas e corrigidas no CI:
 - **Hardware real:** o CI não tem GPU nem Ollama. A IA local em Windows e Linux (CUDA, CPU) ainda não foi testada.
 - **Assinatura:** um certificado de assinatura de código para Windows evita o aviso do SmartScreen. Linux não precisa.
 - **Instalador Windows (LF-22, 2026-11-30):** além do `.zip`, o `scripts/package-windows.mjs` gera `web-content-flow-<versão>-win32-x64-setup.exe` com o NSIS 3.13. As máquinas Windows do GitHub já não o trazem, por isso o CI instala-o com o Chocolatey, numa versão fixada. O dono aprovou este download.
-  - Instala só para o utilizador, em `%LOCALAPPDATA%\Programs\Web Content Flow`, sem pedir direitos de administrador.
+  - Instala só para o utilizador, em `%LOCALAPPDATA%\Programs\WCF`, sem pedir direitos de administrador. A pasta tem um nome curto porque o ficheiro mais fundo da app tem cerca de 200 caracteres e o Windows limita os caminhos a 260. Pela mesma razão, o empacotamento lê a app através de uma unidade virtual (`subst`).
   - Cria um atalho no menu Iniciar e uma entrada em "Aplicações instaladas", com o desinstalador.
   - Instalar por cima substitui só os ficheiros da app. Desinstalar não toca nos projetos em `%APPDATA%\Web Content Flow`.
   - O CI instala em silêncio, instala outra vez por cima, desinstala e confirma cada passo.

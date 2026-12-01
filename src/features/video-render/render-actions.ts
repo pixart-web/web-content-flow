@@ -76,6 +76,10 @@ export async function saveComfySettingsAction(
       workflowName:
         String(formData.get("workflowName") ?? "").trim() || undefined,
       resetWorkflow: formData.get("reset") === "on",
+      starter: z
+        .enum(["wan22", "ltxv"])
+        .optional()
+        .parse(formData.get("starter") || undefined),
     });
   } catch (error) {
     return {

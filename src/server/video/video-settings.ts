@@ -6,6 +6,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import {
   type ComfyWorkflow,
   LTXV_STARTER_WORKFLOW,
+  WAN22_STARTER_WORKFLOW,
   parseWorkflow,
 } from "@/domain/video-render/comfy-workflow";
 import { MINIMAX_MODELS } from "@/domain/video-render/render-options";
@@ -19,11 +20,17 @@ const ComfyConfigSchema = z
     workflowName: z.string().max(120).optional(),
     workflowJson: z.string().max(2_000_000).optional(),
     fps: z.number().int().min(8).max(30).default(24),
+    starter: z.enum(["wan22", "ltxv"]).default("wan22"),
   })
   .strip();
 const MiniMaxConfigSchema = z
   .object({ model: z.enum(MINIMAX_MODELS).default("MiniMax-H3-Lite") })
   .strip();
+
+export const STARTER_NAMES = {
+  wan22: "Wan 2.2 TI2V 5B starter (Apache-2.0)",
+  ltxv: "LTX-Video 2B starter (Open RAIL-M)",
+} as const;
 
 export type VideoSettings = {
   comfy: {
@@ -32,6 +39,7 @@ export type VideoSettings = {
     workflowName: string;
     custom: boolean;
     fps: number;
+    starter: "wan22" | "ltxv";
   };
   minimax: {
     configured: boolean;
@@ -51,7 +59,8 @@ export async function getVideoSettings(
   const miniRow = rows.find((row) => row.provider === "minimax");
   const comfy = ComfyConfigSchema.parse(comfyRow?.config ?? {});
   const mini = MiniMaxConfigSchema.parse(miniRow?.config ?? {});
-  let workflow = LTXV_STARTER_WORKFLOW;
+  let workflow =
+    comfy.starter === "ltxv" ? LTXV_STARTER_WORKFLOW : WAN22_STARTER_WORKFLOW;
   let custom = false;
   if (comfy.workflowJson) {
     try {
@@ -70,9 +79,10 @@ export async function getVideoSettings(
       workflow,
       workflowName: custom
         ? (comfy.workflowName ?? "Custom workflow")
-        : "LTX-Video starter (text to video)",
+        : STARTER_NAMES[comfy.starter],
       custom,
       fps: comfy.fps,
+      starter: comfy.starter,
     },
     minimax: {
       configured: Boolean(key),
@@ -108,6 +118,7 @@ export async function saveComfySettings(
     workflowJson?: string | undefined;
     workflowName?: string | undefined;
     resetWorkflow?: boolean;
+    starter?: "wan22" | "ltxv" | undefined;
   },
 ) {
   const current = await prisma.userIntegration.findUnique({
@@ -118,6 +129,7 @@ export async function saveComfySettings(
   const config = {
     ...previous,
     ...(input.baseUrl ? { baseUrl: input.baseUrl } : {}),
+    ...(input.starter ? { starter: input.starter } : {}),
     ...(input.workflowJson
       ? {
           workflowJson: input.workflowJson,

@@ -4,6 +4,7 @@ import {
   fillWorkflow,
   framesFor,
   LTXV_STARTER_WORKFLOW,
+  WAN22_STARTER_WORKFLOW,
   parseWorkflow,
   workflowOutputs,
 } from "./comfy-workflow";
@@ -34,6 +35,19 @@ describe("ComfyUI workflows", () => {
     expect(filled["9"]!.inputs.noise_seed).toBe(7);
     // The template itself is untouched.
     expect(LTXV_STARTER_WORKFLOW["3"]!.inputs.text).toBe("{{prompt}}");
+  });
+
+  it("fills the Wan 2.2 starter", () => {
+    const filled = fillWorkflow(WAN22_STARTER_WORKFLOW, values);
+    expect(filled["5"]!.inputs.text).toBe(values.prompt);
+    expect(filled["7"]!.inputs).toMatchObject({
+      width: 512,
+      height: 896,
+      length: 97,
+    });
+    expect(filled["8"]!.inputs.seed).toBe(7);
+    expect(filled["10"]!.inputs.fps).toBe(24);
+    expect(filled["11"]!.inputs["format.codec"]).toBe("h264");
   });
 
   it("puts the prompt in the positive encoder without placeholders", () => {

@@ -211,7 +211,95 @@ export const LTXV_STARTER_WORKFLOW: ComfyWorkflow = {
   },
 };
 
-/** LTX-Video needs 8n+1 frames. */
+/**
+ * Starter workflow (default): Wan 2.2 TI2V 5B text-to-video, Apache-2.0, with
+ * ComfyUI's core Wan nodes. Files (Comfy-Org/Wan_2.2_ComfyUI_Repackaged):
+ * diffusion_models/wan2.2_ti2v_5B_fp16.safetensors,
+ * text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors,
+ * vae/wan2.2_vae.safetensors.
+ */
+export const WAN22_STARTER_WORKFLOW: ComfyWorkflow = {
+  "1": {
+    class_type: "UNETLoader",
+    inputs: {
+      unet_name: "wan2.2_ti2v_5B_fp16.safetensors",
+      weight_dtype: "default",
+    },
+    _meta: { title: "Wan 2.2 TI2V 5B" },
+  },
+  "2": {
+    class_type: "CLIPLoader",
+    inputs: {
+      clip_name: "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      type: "wan",
+      device: "default",
+    },
+    _meta: { title: "UMT5 text encoder" },
+  },
+  "3": {
+    class_type: "VAELoader",
+    inputs: { vae_name: "wan2.2_vae.safetensors" },
+  },
+  "4": {
+    class_type: "ModelSamplingSD3",
+    inputs: { model: ["1", 0], shift: 8 },
+  },
+  "5": {
+    class_type: "CLIPTextEncode",
+    inputs: { text: "{{prompt}}", clip: ["2", 0] },
+    _meta: { title: "Positive prompt" },
+  },
+  "6": {
+    class_type: "CLIPTextEncode",
+    inputs: { text: "{{negative_prompt}}", clip: ["2", 0] },
+    _meta: { title: "Negative prompt" },
+  },
+  "7": {
+    class_type: "Wan22ImageToVideoLatent",
+    inputs: {
+      vae: ["3", 0],
+      width: "{{width}}",
+      height: "{{height}}",
+      length: "{{frames}}",
+      batch_size: 1,
+    },
+  },
+  "8": {
+    class_type: "KSampler",
+    inputs: {
+      model: ["4", 0],
+      seed: "{{seed}}",
+      steps: 20,
+      cfg: 5,
+      sampler_name: "uni_pc",
+      scheduler: "simple",
+      positive: ["5", 0],
+      negative: ["6", 0],
+      latent_image: ["7", 0],
+      denoise: 1,
+    },
+  },
+  "9": {
+    class_type: "VAEDecode",
+    inputs: { samples: ["8", 0], vae: ["3", 0] },
+  },
+  "10": {
+    class_type: "CreateVideo",
+    inputs: { images: ["9", 0], fps: "{{fps}}" },
+  },
+  "11": {
+    class_type: "SaveVideo",
+    inputs: {
+      video: ["10", 0],
+      filename_prefix: "wcf/clip",
+      // ComfyUI 0.46 dynamic combo: nested inputs use dotted keys.
+      format: "mp4",
+      "format.codec": "h264",
+    },
+  },
+};
+
+/** 8n+1 frames: what LTX-Video needs, and also valid for Wan (4n+1). */
 export function framesFor(durationSeconds: number, fps: number) {
   return Math.floor((durationSeconds * fps) / 8) * 8 + 1;
 }

@@ -41,17 +41,20 @@ export default async function VideoSettingsPage() {
         </p>
         {!comfy.ok ? (
           <p className="text-secondary mt-2 text-sm">
-            Install ComfyUI (the desktop app or from source), start it, and load
-            a video model such as LTX-Video or Wan. The starter workflow expects{" "}
-            <code>ltx-video-2b-v0.9.5.safetensors</code> and{" "}
-            <code>t5xxl_fp16.safetensors</code>; replace it with your own export
-            for other models. Video needs a Mac with 32 GB or more.
+            Install ComfyUI (the desktop app or from source) and start it. The
+            recommended starter is Wan 2.2 TI2V 5B (Apache-2.0): put{" "}
+            <code>wan2.2_ti2v_5B_fp16.safetensors</code>,{" "}
+            <code>umt5_xxl_fp8_e4m3fn_scaled.safetensors</code> and{" "}
+            <code>wan2.2_vae.safetensors</code>{" "}
+            (Comfy-Org/Wan_2.2_ComfyUI_Repackaged) in ComfyUI’s models folders.
+            Video needs a Mac with 32 GB or more.
           </p>
         ) : null}
         <ComfySettingsForm
           action={saveComfySettingsAction}
           baseUrl={settings.comfy.baseUrl}
           custom={settings.comfy.custom}
+          starter={settings.comfy.starter}
           workflowName={settings.comfy.workflowName}
         />
       </section>

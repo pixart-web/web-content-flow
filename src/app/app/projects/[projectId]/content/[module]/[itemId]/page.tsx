@@ -13,6 +13,7 @@ import { AdsSnapshotSchema } from "@/domain/ads/ads-schemas";
 import { AdsItemEditor } from "@/features/ads/ads-item-editor";
 import { VideoSnapshotSchema } from "@/domain/video/video-schemas";
 import { VideoItemEditor } from "@/features/video/video-item-editor";
+import { VideoRenderSection } from "@/features/video-render/video-render-section";
 import {
   GeneralCopySnapshotSchema,
   GeneralCopyTypeSchema,
@@ -220,6 +221,12 @@ export default async function ContentItemPage({
             mock: version.mock,
             current: version.id === item.currentVersionId,
           }))}
+        />
+        <VideoRenderSection
+          itemId={item.id}
+          projectId={projectId}
+          snapshot={videoSnapshot.data}
+          userId={user.id}
         />
       </div>
     );

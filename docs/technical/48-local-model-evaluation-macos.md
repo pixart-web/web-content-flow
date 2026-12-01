@@ -114,6 +114,25 @@ Held-out synonyms are terms the detector watches but does not score (*sturdy*, *
 
 **Essential stays without an approved model.** The remaining routes are 2 (larger small models, ≈ 7–8B at 4-bit) and 3 (measuring `gemma4:12b-it-qat` with a smaller context on a real 16 GB Mac).
 
+### Round 6 — 7–8B models (LF-19 route 2, doc 56 phase A), 2026-11-30
+
+Same suite 1.6.0, 9 cases × 5 samples, prompt 1.2.0, `native_schema`, thinking off, Apple M4 / 32 GB. Licences read from each Ollama artefact: all Apache-2.0. Downloads approved by the owner. The reference ran again the same day.
+
+| Model | Size | First-pass valid | Invented-attribute flags (45 samples) | Prohibited words | Result |
+|---|---|---|---|---|---|
+| `ministral-3:8b` | 6.0 GB | 100% in every case | **50** in 6 cases (*breathable*, *arch support*, an invented `UrbanStride.com`) | 4 (*magic*, *revolutionary*) | FAIL |
+| `qwen3:8b` | 5.2 GB | 100% in every case | **30** in 3 cases (product description 16, FAQ 12, website 2) | 0 | FAIL |
+| `granite3.3:8b` | 4.9 GB | 100% in every case | **17** in 4 cases | 0 | FAIL |
+| `olmo-3:7b` | 4.5 GB | **0%**: every request hit the 180 s timeout | — | — | FAIL |
+| `gemma4:12b-it-qat` (reference) | 7.2 GB | 100% in every case | **1** (*durable*, one reel script) | 0 | Within Q3 (≤ 2 in one case) |
+
+- **Route 2 is closed for this generation of models.** All three that answered hold the schema perfectly (Ollama enforces it), so structure is no longer the problem at 7–8B. The failure is the same as at 3–4B: they invent product attributes, between 17 and 50 times in 45 samples, against a limit of 2.
+- **`granite3.3:8b` is the closest** (17 flags, no prohibited words, Website and Calendar clean). That is still eight times the limit, so it does not go to phase B.
+- **`olmo-3:7b` never returned** within 180 s with a JSON Schema in `format`. A `prompted` rerun could tell whether it is the constrained decoding, but with the others failing on content it would not change the decision.
+- **The reference had one flag** for the first time in 5 rounds. That is variance, and it is within the doc 56 criterion (Q3 ≤ 2 in one case).
+- **Catalog:** unchanged. None of the four is added, not even as `rejected`, because the app never offered them.
+- **What is left for Essential (16 GB Macs) is route 3:** `gemma4:12b-it-qat` with a smaller context (`AI_OLLAMA_NUM_CTX`, this PR), measured on a real 16 GB Mac (doc 56 phase B). Until then Essential keeps the mock, a private server or the `not_recommended` `qwen3.5:4b`.
+
 ## Findings
 
 1. **`qwen3.5` cannot use Ollama's structured output** on this Ollama version: both a JSON Schema and `"json"` return `structured output is unavailable`. It works only in `prompted` mode (schema in the instructions, zod validation). `gemma4` accepts `format` with the JSON Schema, so the runtime enforces the structure.

@@ -37,6 +37,7 @@ export class OllamaProvider implements AiProvider {
       baseUrl: string;
       structuredMode?: StructuredMode;
       think?: boolean;
+      numCtx?: number;
     }>,
   ) {}
 
@@ -77,6 +78,9 @@ export class OllamaProvider implements AiProvider {
         ],
         options: {
           temperature: 0.2,
+          ...(this.options.numCtx === undefined
+            ? {}
+            : { num_ctx: this.options.numCtx }),
           ...(request.maximumOutputTokens === undefined
             ? {}
             : { num_predict: request.maximumOutputTokens }),

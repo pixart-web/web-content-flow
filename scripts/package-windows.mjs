@@ -75,15 +75,31 @@ const makensis = [
 if (!makensis) throw new Error("NSIS not found (or set WCF_SKIP_INSTALLER=1).");
 const setup = join(release, `web-content-flow-${version}-win32-x64-setup.exe`);
 const script = join(release, "installer.nsi");
-writeFileSync(
-  script,
-  installerScript({ appDir, setup, version, product }),
-  "utf8",
+// makensis cannot open paths over 260 characters, and Next's traced
+// node_modules are deep: read the app through a short virtual drive.
+const drive = ["W", "V", "U", "T", "S", "R", "Q", "P"].find(
+  (letter) => !existsSync(`${letter}:\\`),
 );
-execFileSync(makensis, ["/V2", "/INPUTCHARSET", "UTF8", script], {
-  stdio: "inherit",
-});
-rmSync(script);
+if (!drive) throw new Error("No free drive letter for the installer build.");
+execFileSync("subst", [`${drive}:`, release]);
+try {
+  writeFileSync(
+    script,
+    installerScript({
+      appDir: `${drive}:\\${product}-win32-x64`,
+      setup,
+      version,
+      product,
+    }),
+    "utf8",
+  );
+  execFileSync(makensis, ["/V2", "/INPUTCHARSET", "UTF8", script], {
+    stdio: "inherit",
+  });
+} finally {
+  execFileSync("subst", [`${drive}:`, "/D"]);
+  rmSync(script, { force: true });
+}
 console.warn(`Ready: ${setup}`);
 
 function installerScript({ appDir, setup, version, product }) {
@@ -92,7 +108,10 @@ function installerScript({ appDir, setup, version, product }) {
 SetCompressor /SOLID lzma
 Name "${product}"
 OutFile "${setup}"
-InstallDir "$LOCALAPPDATA\\Programs\\${product}"
+; A short folder keeps the deepest app file (about 200 characters) under
+; Windows' 260-character limit; long paths also work where Windows allows.
+InstallDir "$LOCALAPPDATA\\Programs\\WCF"
+ManifestLongPathAware true
 RequestExecutionLevel user
 ShowInstDetails nevershow
 VIProductVersion "${version}.0"

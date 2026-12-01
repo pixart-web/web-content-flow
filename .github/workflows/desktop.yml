@@ -114,7 +114,7 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-ChildItem dist/release/*-setup.exe | Select-Object -First 1
-          $dir = Join-Path $env:LOCALAPPDATA "Programs\Web Content Flow"
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\WCF"
           $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WebContentFlow"
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
           if (-not (Test-Path (Join-Path $dir "Web Content Flow.exe"))) { throw "not installed" }

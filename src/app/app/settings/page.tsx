@@ -41,6 +41,7 @@ export default async function SettingsPage() {
             "/app/settings/workspace",
             "Export or import every project",
           ],
+          ["Video", "/app/settings/video", "ComfyUI and MiniMax H3"],
           ...(localMode
             ? [
                 [

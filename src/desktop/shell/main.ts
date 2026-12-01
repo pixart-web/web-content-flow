@@ -210,6 +210,7 @@ async function start() {
     secrets,
     tokens,
     settings,
+    mediaDir: paths.mediaDir,
   });
   registerAiIpc({ origin: ORIGIN, here, paths, env: () => env, log });
   registerOwnerIpc({ origin: ORIGIN, here, tokens, log });

@@ -123,7 +123,7 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Prompts de imagem | ✅ | Image prompt pack (Ads) e prompt reutilizável no Brand Profile |
 | Geração e edição de imagem, remoção de fundos, banners, mockups, redimensionamento | ⏳ 🔒 | Precisam de um modelo de imagem local, como SDXL ou FLUX via ComfyUI ou mflux. Exige escolher o modelo e verificar a licença, e não cabe num Mac de 16 GB junto do modelo de texto |
 | Locução e texto em voz | ⏳ 🔒 | É possível localmente (Piper ou Kokoro TTS, licenças a confirmar). Precisa da aprovação do download |
-| Geração e animação de vídeo, exportação | ⏳ | Fase 06. O hardware local ainda limita |
+| Geração de vídeo | 🟡 **Novo** | Render de clips por cena com ComfyUI local (workflow à escolha) ou MiniMax H3 (cloud, opcional, pago), ver [58](58-video-studio-rendering.md). Falta: juntar os clips num vídeo final, locução, legendas queimadas |
 
 ## 11. Advertising Studio
 

@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
-  ...(process.env.MARKETING_CAPTURE_MODE === "true"
+  // The dev indicator is not part of the app: hide it in captures and in the
+  // E2E run (Next 16.5 gives it role="status", which collides with ours).
+  ...(process.env.MARKETING_CAPTURE_MODE === "true" ||
+  process.env.E2E_DEV_SERVER === "true"
     ? { devIndicators: false }
     : {}),
   // Desktop edition (pnpm build:desktop): self-contained server.js.

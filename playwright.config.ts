@@ -25,6 +25,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
+      E2E_DEV_SERVER: "true",
       NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
       AUTH_URL: "http://127.0.0.1:3000",
       AUTH_SECRET: "playwright-secret-with-at-least-32-characters",

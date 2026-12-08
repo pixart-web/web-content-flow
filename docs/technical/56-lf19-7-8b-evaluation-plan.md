@@ -100,6 +100,17 @@ Todos são medidos e registados no doc 48. Um modelo só passa a `candidate` par
 
 Os limites de latência são mais largos do que os da referência num M4 (p50 de 19 a 108 s), porque um Mac com 16 GB tem menos largura de banda de memória e porque os jobs correm em segundo plano.
 
+## 4.1 Estado (2026-12-08)
+
+- **Rota 2: fechada.** Os quatro modelos de 7–8B chumbaram na qualidade (doc 48, ronda 6).
+- **Rota 3: não passa como está** (doc 48, ronda 7).
+  - Com 8k, o guião de reel deixa de caber e falha a estrutura.
+  - Com 16k, em inglês fica igual à referência.
+  - Com 16k, em pt-PT inventa mais atributos (7 em 3 casos) do que a referência com 32k (3 num caso).
+  - A própria referência falha o Q7 em pt-PT, por causa de "duradouro" e de formas do português do Brasil.
+  - A memória e a latência continuam por medir num Mac de 16 GB.
+- **Próximo passo, se o dono quiser:** corrigir o prompt pt-PT (alegações de durabilidade e português europeu) e depois fazer a fase B com 16k num Mac de 16 GB.
+
 ## 5. Resultado e decisão
 
 | Resultado | O que acontece |

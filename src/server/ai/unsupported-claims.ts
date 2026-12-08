@@ -66,7 +66,6 @@ const productAttributeTerms = [
   "sustainable",
   "eco-friendly",
   "vegan",
-  "organic",
   "handmade",
   "hand-crafted",
   "leather",
@@ -122,7 +121,6 @@ const portugueseAttributePatterns = [
   "sustentabilidade",
   "ecol[oó]gic[oa]s?",
   "vegan[oa]s?",
-  "org[aâ]nic[oa]s?",
   "biol[oó]gic[oa]s?",
   "feit[oa]s? à mão",
   "artesana(?:l|is)",
@@ -155,6 +153,14 @@ const portugueseAttributePatterns = [
   "materia(?:l|is) responsáve(?:l|is)",
 ];
 
+// "Organic" is a product claim ("organic cotton") but also marketing jargon
+// for unpaid reach ("alcance orgânico", "organic traffic"), which calendars
+// and social briefs use as a goal. Only the product sense counts.
+const organicPatterns = [
+  "organic(?! (?:reach|traffic|growth|search|results|engagement|visibility|audience|posts?|content)(?![\\p{L}\\p{N}]))",
+  "(?<!(?:alcance|tráfego|trafego|crescimento|pesquisa|resultados?|engajamento|envolvimento|visibilidade|audiência|conteúdos?|publicações?) )org[aâ]nic[oa]s?",
+];
+
 const wordBounded = (source: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, "giu");
 
@@ -170,6 +176,7 @@ const supportingMaterial: Readonly<Record<string, string>> = {
 const attributePatterns = [
   ...productAttributeTerms.map(escapeRegExp),
   ...portugueseAttributePatterns,
+  ...organicPatterns,
 ].map((source) => ({
   claim: new RegExp(wordBounded(source).source, "iu"),
   support: new RegExp(

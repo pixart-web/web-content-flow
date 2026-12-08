@@ -6,6 +6,7 @@ import { runWithGenerationSignal } from "@/server/ai/generation-signal";
 
 import { handleBrandProfileJob } from "./handlers/brand-profile-handler";
 import { handleContentItemJob } from "./handlers/content-item-handler";
+import { handleContentTransformJob } from "./handlers/transformation-handler";
 import { handleWebsiteJob } from "./handlers/website-handler";
 import { handleSocialJob } from "./handlers/social-handler";
 import { handleAdsJob } from "./handlers/ads-handler";
@@ -156,7 +157,10 @@ export async function processNextJob(
 }
 
 async function dispatchJob(fencedPrisma: PrismaClient, job: LeaseRow) {
-  if (job.module === "COPY") {
+  // Transformations work the same way for every content module.
+  if ((job.request as { kind?: string }).kind === "CONTENT_TRANSFORM") {
+    await handleContentTransformJob(fencedPrisma, job);
+  } else if (job.module === "COPY") {
     const request = job.request as { kind?: string };
     if (request.kind?.startsWith("COPY_"))
       await handleCopyJob(fencedPrisma, job);

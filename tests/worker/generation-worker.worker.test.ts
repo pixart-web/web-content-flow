@@ -1,7 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { PrismaClient } from "../../src/generated/prisma/client";
+import { PrismaClient, type Prisma } from "../../src/generated/prisma/client";
 import { validBrief } from "../fixtures/phase-2";
 
 vi.mock("server-only", () => ({}));
@@ -1080,5 +1080,109 @@ describe("durable General Copy jobs", () => {
     });
     expect(regenerated.versions).toHaveLength(2);
     expect(regenerated.currentVersionId).not.toBe(email.currentVersionId);
+  });
+});
+
+describe("durable content transformations", () => {
+  async function queueTransform(
+    item: { id: string; projectId: string; currentVersionId: string | null },
+    key: string,
+    transformation: Prisma.InputJsonValue,
+    expectedCurrentVersionId = item.currentVersionId,
+  ) {
+    const project = await prisma.project.findUniqueOrThrow({
+      where: { id: item.projectId },
+    });
+    return prisma.generationJob.create({
+      data: {
+        projectId: item.projectId,
+        scopeType: "CONTENT_ITEM",
+        scopeId: item.id,
+        module: "SOCIAL",
+        status: "QUEUED",
+        mode: "MOCK",
+        idempotencyKey: key,
+        request: {
+          kind: "CONTENT_TRANSFORM",
+          itemId: item.id,
+          expectedCurrentVersionId,
+          brandProfileVersionId: project.currentBrandProfileVersionId,
+          actorUserId: "phase2-owner",
+          transformation,
+        },
+        steps: {
+          create: [
+            { key: "prepare", label: "Preparing", ordinal: 0 },
+            { key: "generate", label: "Transforming", ordinal: 1 },
+            { key: "validate", label: "Validating", ordinal: 2 },
+            { key: "save", label: "Saving", ordinal: 3 },
+          ],
+        },
+      },
+    });
+  }
+
+  it("saves a restorable new version and logs the activity", async () => {
+    const item = await prisma.contentItem.findFirstOrThrow({
+      where: { projectId: "phase2-success", module: "SOCIAL" },
+      include: { versions: true },
+    });
+    const job = await queueTransform(item, "transform-translate", {
+      kind: "TRANSLATE",
+      targetLanguage: "pt-PT",
+    });
+    const { processNextJob } =
+      await import("../../src/workers/generation-worker");
+    await expect(processNextJob(prisma)).resolves.toBe(true);
+
+    const [done, updated, activity] = await Promise.all([
+      prisma.generationJob.findUniqueOrThrow({ where: { id: job.id } }),
+      prisma.contentItem.findUniqueOrThrow({
+        where: { id: item.id },
+        include: { versions: true, currentVersion: true },
+      }),
+      prisma.activityEvent.findFirst({
+        where: { kind: "content.transformed", subjectId: item.id },
+      }),
+    ]);
+    expect(done.status).toBe("COMPLETED");
+    expect(updated.versions).toHaveLength(item.versions.length + 1);
+    expect(updated.currentVersion?.source).toBe("REGENERATED");
+    expect(updated.currentVersion?.sourceJobId).toBe(job.id);
+    expect(activity?.summary).toBe(
+      `Translated into Portuguese (Portugal): ${item.title}`,
+    );
+  });
+
+  it("fails safely on a stale version and keeps the current content", async () => {
+    const item = await prisma.contentItem.findFirstOrThrow({
+      where: { projectId: "phase2-success", module: "SOCIAL" },
+      include: { versions: true },
+      orderBy: { updatedAt: "desc" },
+    });
+    const stale = item.versions.find(
+      (version) => version.id !== item.currentVersionId,
+    )!;
+    const job = await queueTransform(
+      item,
+      "transform-stale",
+      { kind: "SHORTEN" },
+      stale.id,
+    );
+    const { processNextJob } =
+      await import("../../src/workers/generation-worker");
+    await expect(processNextJob(prisma)).resolves.toBe(true);
+
+    const [failed, unchanged] = await Promise.all([
+      prisma.generationJob.findUniqueOrThrow({ where: { id: job.id } }),
+      prisma.contentItem.findUniqueOrThrow({
+        where: { id: item.id },
+        include: { versions: true },
+      }),
+    ]);
+    expect(failed.status).toBe("FAILED");
+    expect(failed.safeErrorCode).toBe("CONFLICT");
+    expect(unchanged.currentVersionId).toBe(item.currentVersionId);
+    expect(unchanged.versions).toHaveLength(item.versions.length);
   });
 });

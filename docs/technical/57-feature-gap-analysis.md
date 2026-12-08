@@ -68,7 +68,7 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 |---|---|---|
 | Artigos, blog, descrições de produto e serviço, institucional, landing, comerciais, copywriting | ✅ | General Copy: email, newsletter, descrições, outline e artigo de blog, comunicado, anúncio, FAQ, case study, proposta, mais Website e Foundation copy |
 | Notícias e storytelling | 🟡 | Coberto pelo comunicado e pelo artigo. Não há um tipo próprio |
-| Reescrita, correção, tradução, adaptação a mercados | ⏳ | **Próxima prioridade.** Precisa de um tipo de tarefa "transformar" no gateway, com prompt e avaliação próprios (ADR-077) |
+| Reescrita, correção, tradução, adaptação a mercados | ✅ | Painel Transform em cada conteúdo, com versão nova e Restore (doc 59). Falta a avaliação própria na suite (ADR-077) |
 | Títulos, subtítulos e CTA | 🟡 | Fazem parte de cada geração. Falta gerar variações à parte |
 | Reutilização noutros formatos | 🟡 | O calendário liga conteúdos de vários módulos. Falta "converter este artigo em posts" |
 | Editor, pré-visualização | ✅ | Editor por módulo, com validação |

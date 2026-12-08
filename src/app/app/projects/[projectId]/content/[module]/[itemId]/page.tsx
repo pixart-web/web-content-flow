@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { WorkflowPanel } from "@/features/workflow/workflow-panel";
+import { TransformSection } from "@/features/transformations/transform-section";
 import { notFound } from "next/navigation";
 
 import { FoundationCopySnapshotSchema } from "@/domain/content/content-schemas";
@@ -124,6 +125,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <CalendarItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -207,6 +214,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <VideoItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -279,6 +292,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <AdsItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -353,6 +372,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <SocialItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -412,6 +437,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <WebsitePageEditor
           projectId={projectId}
           itemId={item.id}
@@ -481,6 +512,12 @@ export default async function ContentItemPage({
           </p>
         </header>
         <WorkflowPanel item={item} />
+        <TransformSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+          userId={user.id}
+        />
         <CopyItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -552,6 +589,12 @@ export default async function ContentItemPage({
         </p>
       </header>
       <WorkflowPanel item={item} />
+      <TransformSection
+        item={item}
+        path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+        projectId={projectId}
+        userId={user.id}
+      />
       <ContentItemEditor
         currentVersionId={item.currentVersion.id}
         itemId={item.id}

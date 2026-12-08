@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { WordPressConnectionSchema } from "@/domain/wordpress/wordpress";
+import { recordAudit } from "@/server/audit/audit-log";
 import { requireUser } from "@/server/auth/require-user";
 import { getPrisma } from "@/server/db/prisma";
 import {
@@ -10,7 +11,12 @@ import {
   discoverApiBase,
   WordPressError,
 } from "@/server/wordpress/wordpress-client";
-import { publishToWordPress } from "@/server/wordpress/wordpress-publish-service";
+import { requireProjectOwner } from "@/server/auth/authorization";
+import {
+  importFromWordPress,
+  publishToWordPress,
+  syncPublications,
+} from "@/server/wordpress/wordpress-publish-service";
 import {
   removeWordPressConnection,
   saveWordPressConnection,
@@ -51,6 +57,11 @@ export async function connectWordPressAction(
       apiBase,
       userDisplayName: wpUser.name,
     });
+    await recordAudit(getPrisma(), {
+      userId: user.id,
+      kind: "settings.wordpress",
+      summary: `WordPress connected: ${parsed.data.siteUrl}`,
+    });
     revalidatePath("/app/settings/wordpress");
     return { ok: true, message: `Connected as ${wpUser.name}.` };
   } catch (error) {
@@ -67,6 +78,11 @@ export async function connectWordPressAction(
 export async function disconnectWordPressAction() {
   const user = await requireUser("/app/settings/wordpress");
   await removeWordPressConnection(getPrisma(), user.id);
+  await recordAudit(getPrisma(), {
+    userId: user.id,
+    kind: "settings.wordpress",
+    summary: "WordPress disconnected",
+  });
   revalidatePath("/app/settings/wordpress");
 }
 
@@ -87,6 +103,9 @@ export async function publishToWordPressAction(
       ...(raw.mode === "schedule" && raw.scheduledAt
         ? { scheduledAt: raw.scheduledAt }
         : {}),
+      categories: raw.categories ?? "",
+      tags: raw.tags ?? "",
+      ...(raw.featuredAssetId ? { featuredAssetId: raw.featuredAssetId } : {}),
     },
   });
   revalidatePath(input.path);
@@ -98,4 +117,46 @@ export async function publishToWordPressAction(
         ? "Published on WordPress."
         : "Saved as a WordPress draft.";
   return { ok: true, message: what, link: result.value.link };
+}
+
+export async function syncWordPressAction(input: {
+  itemId: string;
+  path: string;
+}): Promise<WordPressActionState> {
+  const user = await requireUser(input.path);
+  const result = await syncPublications(getPrisma(), {
+    userId: user.id,
+    itemId: input.itemId,
+  });
+  revalidatePath(input.path);
+  if (!result.ok) return { ok: false, message: result.error.message };
+  return {
+    ok: true,
+    message: result.value.changed
+      ? `Updated ${result.value.changed} status(es) from WordPress.`
+      : "Already up to date with WordPress.",
+  };
+}
+
+export async function importWordPressAction(
+  projectId: string,
+  _previous: WordPressActionState,
+  formData: FormData,
+): Promise<WordPressActionState> {
+  const { userId } = await requireProjectOwner(projectId);
+  const postType = formData.get("postType") === "page" ? "page" : "post";
+  const limit = Math.min(50, Math.max(1, Number(formData.get("limit")) || 20));
+  const result = await importFromWordPress(getPrisma(), {
+    userId,
+    projectId,
+    postType,
+    limit,
+  });
+  revalidatePath(`/app/projects/${projectId}/knowledge`);
+  if (!result.ok) return { ok: false, message: result.error.message };
+  const { imported, duplicates, skipped } = result.value;
+  return {
+    ok: true,
+    message: `Imported ${imported}. Already present: ${duplicates}. Skipped (too short): ${skipped}.`,
+  };
 }

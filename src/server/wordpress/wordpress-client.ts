@@ -96,7 +96,11 @@ async function request<T>(
   connection: WordPressConnection & { apiBase: string },
   method: "GET" | "POST",
   route: string,
-  options: { query?: Record<string, string>; body?: unknown } = {},
+  options: {
+    query?: Record<string, string>;
+    body?: unknown;
+    file?: { bytes: Uint8Array; mimeType: string; fileName: string };
+  } = {},
 ): Promise<T> {
   assertSecure(connection.siteUrl);
   const response = await call(
@@ -106,13 +110,20 @@ async function request<T>(
       headers: {
         Authorization: authHeader(connection),
         Accept: "application/json",
-        ...(options.body === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
+        ...(options.file
+          ? {
+              "Content-Type": options.file.mimeType,
+              "Content-Disposition": `attachment; filename="${options.file.fileName.replace(/[^\w.-]/g, "_")}"`,
+            }
+          : options.body === undefined
+            ? {}
+            : { "Content-Type": "application/json" }),
       },
-      ...(options.body === undefined
-        ? {}
-        : { body: JSON.stringify(options.body) }),
+      ...(options.file
+        ? { body: Buffer.from(options.file.bytes) }
+        : options.body === undefined
+          ? {}
+          : { body: JSON.stringify(options.body) }),
     },
   );
   const payload = (await response.json().catch(() => null)) as {
@@ -175,6 +186,9 @@ export async function savePost(
       excerpt?: string;
       status: "draft" | "publish" | "future";
       date_gmt?: string;
+      categories?: number[];
+      tags?: number[];
+      featured_media?: number;
     };
   },
 ): Promise<WordPressPost> {
@@ -196,4 +210,143 @@ export async function savePost(
   return request<WordPressPost>(connection, "POST", `/wp/v2/${collection}`, {
     body: input.body,
   });
+}
+
+type Connected = WordPressConnection & { apiBase: string };
+type Term = { id: number; name: string };
+
+const decode = (value: string) =>
+  value
+    .replaceAll("&amp;", "&")
+    .replaceAll("&#038;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#039;", "'");
+
+/** Category or tag ids for names, creating the missing ones. Matching is
+ * case-blind on the name WordPress shows. */
+export async function ensureTerms(
+  connection: Connected,
+  taxonomy: "categories" | "tags",
+  names: string[],
+) {
+  const ids: number[] = [];
+  for (const name of names) {
+    const find = async () => {
+      const found = await request<Term[]>(
+        connection,
+        "GET",
+        `/wp/v2/${taxonomy}`,
+        { query: { search: name, per_page: "50", _fields: "id,name" } },
+      );
+      return found.find(
+        (term) =>
+          decode(term.name).toLocaleLowerCase() === name.toLocaleLowerCase(),
+      );
+    };
+    let term = await find();
+    if (!term) {
+      try {
+        term = await request<Term>(connection, "POST", `/wp/v2/${taxonomy}`, {
+          body: { name },
+        });
+      } catch (error) {
+        // Created meanwhile, or the name differs only in case or accents.
+        term = await find();
+        if (!term) throw error;
+      }
+    }
+    ids.push(term.id);
+  }
+  return ids;
+}
+
+/** Uploads an image once (found again by its slug) and keeps its ALT text. */
+export async function ensureMedia(
+  connection: Connected,
+  input: {
+    slug: string;
+    fileName: string;
+    mimeType: string;
+    bytes: Uint8Array;
+    altText: string | null;
+    title: string;
+  },
+) {
+  const existing = await request<{ id: number; alt_text?: string }[]>(
+    connection,
+    "GET",
+    "/wp/v2/media",
+    { query: { slug: input.slug, _fields: "id,alt_text" } },
+  );
+  let id = existing[0]?.id;
+  if (!id) {
+    const extension = input.fileName.split(".").pop() ?? "bin";
+    const created = await request<{ id: number }>(
+      connection,
+      "POST",
+      "/wp/v2/media",
+      {
+        file: {
+          bytes: input.bytes,
+          mimeType: input.mimeType,
+          fileName: `${input.slug}.${extension}`,
+        },
+      },
+    );
+    id = created.id;
+  }
+  if (!existing[0] || (existing[0].alt_text ?? "") !== (input.altText ?? ""))
+    await request(connection, "POST", `/wp/v2/media/${id}`, {
+      body: {
+        slug: input.slug,
+        title: input.title,
+        alt_text: input.altText ?? "",
+      },
+    });
+  return id;
+}
+
+export type RemotePost = {
+  id: number;
+  status: string;
+  link: string;
+  date_gmt?: string | null;
+  modified_gmt?: string | null;
+  title?: { rendered?: string; raw?: string };
+  content?: { rendered?: string };
+};
+
+export async function getPost(
+  connection: Connected,
+  postType: "post" | "page",
+  id: number,
+) {
+  return request<RemotePost>(
+    connection,
+    "GET",
+    `/wp/v2/${postType === "page" ? "pages" : "posts"}/${id}`,
+    { query: { context: "edit" } },
+  );
+}
+
+/** Recent posts or pages of any status, newest first. */
+export async function listPosts(
+  connection: Connected,
+  postType: "post" | "page",
+  perPage = 20,
+) {
+  return request<RemotePost[]>(
+    connection,
+    "GET",
+    `/wp/v2/${postType === "page" ? "pages" : "posts"}`,
+    {
+      query: {
+        context: "edit",
+        per_page: String(Math.min(Math.max(perPage, 1), 50)),
+        status: "publish,future,draft,pending,private",
+        orderby: "modified",
+        order: "desc",
+      },
+    },
+  );
 }

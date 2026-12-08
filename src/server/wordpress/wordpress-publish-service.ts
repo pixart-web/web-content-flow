@@ -1,9 +1,13 @@
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getContentTypeDefinition } from "@/domain/content/content-registry";
 import {
   canPublishLive,
+  htmlToText,
+  mediaSlugFor,
   PublishRequestSchema,
   textToHtml,
   wordPressStatus,
@@ -11,9 +15,19 @@ import {
 } from "@/domain/wordpress/wordpress";
 import { WorkflowStatusSchema } from "@/domain/workflow/content-workflow";
 import type { Result } from "@/lib/result/result";
+import { addKnowledgeDocument } from "@/server/knowledge/knowledge-service";
 import { changeContentStatus } from "@/server/services/content-workflow-service";
+import { mediaPath } from "@/server/video/media-store";
 
-import { savePost, WordPressError } from "./wordpress-client";
+import {
+  ensureMedia,
+  ensureTerms,
+  getPost,
+  listPosts,
+  savePost,
+  WordPressError,
+  type RemotePost,
+} from "./wordpress-client";
 import { getWordPressConnection } from "./wordpress-settings";
 
 type PublishError = {
@@ -99,8 +113,53 @@ export async function publishToWordPress(
       },
     },
   });
+  const featured = request.data.featuredAssetId
+    ? await prisma.asset.findFirst({
+        where: {
+          id: request.data.featuredAssetId,
+          projectId: item.projectId,
+          mimeType: { startsWith: "image/" },
+        },
+      })
+    : null;
+  if (request.data.featuredAssetId && !featured)
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION",
+        message: "Choose an image from this project's assets.",
+      },
+    };
   let post;
   try {
+    const categories = request.data.categories.length
+      ? await ensureTerms(connection, "categories", request.data.categories)
+      : undefined;
+    const tags = request.data.tags.length
+      ? await ensureTerms(connection, "tags", request.data.tags)
+      : undefined;
+    let featuredMedia: number | undefined;
+    if (featured) {
+      const bytes = await readFile(mediaPath(featured.storagePath)).catch(
+        () => null,
+      );
+      if (!bytes)
+        return {
+          ok: false,
+          error: {
+            code: "VALIDATION",
+            message: "The featured image file is missing. Upload it again.",
+          },
+        };
+      featuredMedia = await ensureMedia(connection, {
+        slug: mediaSlugFor(featured.sha256),
+        fileName: featured.fileName,
+        mimeType: featured.mimeType,
+        bytes,
+        altText: featured.altText,
+        title: featured.name,
+      });
+    }
     post = await savePost(connection, {
       postType: request.data.postType,
       remotePostId: existing?.remotePostId ?? null,
@@ -109,6 +168,9 @@ export async function publishToWordPress(
         content,
         ...(excerpt ? { excerpt } : {}),
         status: wordPressStatus(request.data.mode),
+        ...(categories ? { categories } : {}),
+        ...(tags ? { tags } : {}),
+        ...(featuredMedia ? { featured_media: featuredMedia } : {}),
         ...(request.data.mode === "schedule"
           ? {
               date_gmt: new Date(request.data.scheduledAt!)
@@ -181,6 +243,9 @@ export async function publishToWordPress(
         remotePostId: post.id,
         remoteStatus: post.status,
         mode: request.data.mode,
+        categories: request.data.categories,
+        tags: request.data.tags,
+        featuredAssetId: featured?.id ?? null,
       },
     },
   });
@@ -209,4 +274,203 @@ export async function listPublications(
     where: { contentItemId: itemId, project: { userId } },
     orderBy: { updatedAt: "desc" },
   });
+}
+
+/** Pulls the status of this item's posts from the connected site: a post
+ * published by WordPress's scheduler moves the item to Published; a post
+ * deleted on the site is marked as such. */
+export async function syncPublications(
+  prisma: PrismaClient,
+  input: { userId: string; itemId?: string; projectId?: string },
+): Promise<Result<{ checked: number; changed: number }, PublishError>> {
+  const connection = await getWordPressConnection(prisma, input.userId);
+  if (!connection)
+    return {
+      ok: false,
+      error: {
+        code: "NOT_CONNECTED",
+        message: "Connect a WordPress site in Settings → WordPress first.",
+      },
+    };
+  const publications = await prisma.wordPressPublication.findMany({
+    where: {
+      siteUrl: connection.siteUrl,
+      project: { userId: input.userId },
+      ...(input.itemId ? { contentItemId: input.itemId } : {}),
+      ...(input.projectId ? { projectId: input.projectId } : {}),
+      remoteStatus: { not: "deleted" },
+    },
+    take: 200,
+  });
+  let changed = 0;
+  for (const publication of publications) {
+    let remote: RemotePost | null;
+    try {
+      remote = await getPost(
+        connection,
+        publication.postType === "page" ? "page" : "post",
+        publication.remotePostId,
+      );
+    } catch (error) {
+      if (error instanceof WordPressError && error.code === "NOT_FOUND")
+        remote = null;
+      else
+        return {
+          ok: false,
+          error: {
+            code: "WORDPRESS",
+            message:
+              error instanceof WordPressError
+                ? error.message
+                : "WordPress could not be reached.",
+          },
+        };
+    }
+    const remoteStatus = remote ? remote.status : "deleted";
+    const link = remote?.link ?? publication.link;
+    if (remoteStatus === publication.remoteStatus && link === publication.link)
+      continue;
+    changed += 1;
+    await prisma.wordPressPublication.update({
+      where: { id: publication.id },
+      data: {
+        remoteStatus,
+        link,
+        ...(remoteStatus === "future" ? {} : { scheduledAt: null }),
+      },
+    });
+    await prisma.activityEvent.create({
+      data: {
+        projectId: publication.projectId,
+        actorUserId: input.userId,
+        kind: "wordpress.synced",
+        subjectType: "ContentItem",
+        subjectId: publication.contentItemId,
+        summary: `WordPress status changed: ${publication.remoteStatus} → ${remoteStatus}`,
+        metadata: {
+          siteUrl: publication.siteUrl,
+          remotePostId: publication.remotePostId,
+          from: publication.remoteStatus,
+          to: remoteStatus,
+        },
+      },
+    });
+    if (remoteStatus === "publish") {
+      const item = await prisma.contentItem.findUnique({
+        where: { id: publication.contentItemId },
+        select: { status: true },
+      });
+      const status = WorkflowStatusSchema.safeParse(item?.status);
+      const next = status.success
+        ? workflowStatusAfter(status.data, "publish")
+        : null;
+      if (status.success && next)
+        await changeContentStatus(prisma, {
+          userId: input.userId,
+          itemId: publication.contentItemId,
+          expectedStatus: status.data,
+          status: next,
+          note: "Published on WordPress (status sync)",
+        });
+    }
+  }
+  return { ok: true, value: { checked: publications.length, changed } };
+}
+
+/** Imports recent posts or pages from the connected site into the project's
+ * knowledge base, so generation can use the existing site as reference. */
+export async function importFromWordPress(
+  prisma: PrismaClient,
+  input: {
+    userId: string;
+    projectId: string;
+    postType: "post" | "page";
+    limit: number;
+  },
+): Promise<
+  Result<
+    { imported: number; duplicates: number; skipped: number },
+    PublishError
+  >
+> {
+  const project = await prisma.project.findFirst({
+    where: { id: input.projectId, userId: input.userId },
+    select: { id: true },
+  });
+  if (!project)
+    return {
+      ok: false,
+      error: { code: "NOT_FOUND", message: "This project no longer exists." },
+    };
+  const connection = await getWordPressConnection(prisma, input.userId);
+  if (!connection)
+    return {
+      ok: false,
+      error: {
+        code: "NOT_CONNECTED",
+        message: "Connect a WordPress site in Settings → WordPress first.",
+      },
+    };
+  let posts: RemotePost[];
+  try {
+    posts = await listPosts(connection, input.postType, input.limit);
+  } catch (error) {
+    return {
+      ok: false,
+      error: {
+        code: "WORDPRESS",
+        message:
+          error instanceof WordPressError
+            ? error.message
+            : "WordPress could not be reached.",
+      },
+    };
+  }
+  let imported = 0;
+  let duplicates = 0;
+  let skipped = 0;
+  for (const post of posts) {
+    const title = htmlToText(
+      post.title?.raw ?? post.title?.rendered ?? "",
+    ).slice(0, 180);
+    const body = htmlToText(post.content?.rendered ?? "");
+    if (!title || body.length < 40) {
+      skipped += 1;
+      continue;
+    }
+    const content =
+      `# ${title}\n\nSource: ${post.link} (WordPress ${input.postType}, ${post.status})\n\n${body}`.slice(
+        0,
+        1_000_000,
+      );
+    try {
+      const result = await addKnowledgeDocument(prisma, project.id, {
+        title: `WordPress: ${title}`.slice(0, 160),
+        mediaType: "text/markdown",
+        content,
+      });
+      if (result.duplicate) duplicates += 1;
+      else imported += 1;
+    } catch {
+      skipped += 1;
+    }
+  }
+  if (imported)
+    await prisma.activityEvent.create({
+      data: {
+        projectId: project.id,
+        actorUserId: input.userId,
+        kind: "wordpress.imported",
+        subjectType: "Project",
+        subjectId: project.id,
+        summary: `Imported ${imported} WordPress ${input.postType}(s) into knowledge`,
+        metadata: {
+          siteUrl: connection.siteUrl,
+          imported,
+          duplicates,
+          skipped,
+        },
+      },
+    });
+  return { ok: true, value: { imported, duplicates, skipped } };
 }

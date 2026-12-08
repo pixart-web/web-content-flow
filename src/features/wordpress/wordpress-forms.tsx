@@ -107,15 +107,18 @@ export function WordPressConnectForm({
 export function WordPressPublishForm({
   action,
   approved,
+  images = [],
 }: {
   action: (
     state: WordPressActionState,
     formData: FormData,
   ) => Promise<WordPressActionState>;
   approved: boolean;
+  images?: { id: string; name: string }[];
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const [mode, setMode] = useState<"draft" | "publish" | "schedule">("draft");
+  const [postType, setPostType] = useState<"post" | "page">("post");
   const [scheduledAt, setScheduledAt] = useState("");
   return (
     <form
@@ -123,6 +126,7 @@ export function WordPressPublishForm({
       className="mt-4 grid gap-4 sm:grid-cols-2"
       onReset={() => {
         setMode("draft");
+        setPostType("post");
         setScheduledAt("");
       }}
     >
@@ -132,9 +136,12 @@ export function WordPressPublishForm({
         </label>
         <select
           className={`${field} mt-1`}
-          defaultValue="post"
           id="wp-post-type"
           name="postType"
+          onChange={(event) =>
+            setPostType(event.target.value === "page" ? "page" : "post")
+          }
+          value={postType}
         >
           <option value="post">Post</option>
           <option value="page">Page</option>
@@ -191,6 +198,52 @@ export function WordPressPublishForm({
           <input name="scheduledAt" type="hidden" value={scheduledAt} />
         </div>
       ) : null}
+      {postType === "post" ? (
+        <>
+          <div>
+            <label className="text-sm font-semibold" htmlFor="wp-categories">
+              Categories
+            </label>
+            <input
+              className={`${field} mt-1`}
+              id="wp-categories"
+              name="categories"
+              placeholder="News, Guides"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-semibold" htmlFor="wp-tags">
+              Tags
+            </label>
+            <input
+              className={`${field} mt-1`}
+              id="wp-tags"
+              name="tags"
+              placeholder="Comma separated"
+            />
+          </div>
+        </>
+      ) : null}
+      {images.length ? (
+        <div>
+          <label className="text-sm font-semibold" htmlFor="wp-featured">
+            Featured image
+          </label>
+          <select
+            className={`${field} mt-1`}
+            defaultValue=""
+            id="wp-featured"
+            name="featuredAssetId"
+          >
+            <option value="">None</option>
+            {images.map((image) => (
+              <option key={image.id} value={image.id}>
+                {image.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button className={button} disabled={pending}>
           {pending
@@ -201,6 +254,91 @@ export function WordPressPublishForm({
                 ? "Publish now"
                 : "Schedule"}
         </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Re-reads this item's posts from WordPress. */
+export function WordPressSyncForm({
+  action,
+}: {
+  action: (state: WordPressActionState) => Promise<WordPressActionState>;
+}) {
+  const [state, formAction, pending] = useActionState(action, null);
+  return (
+    <form
+      action={formAction}
+      className="mt-2 flex flex-wrap items-center gap-3"
+    >
+      <button
+        className="text-link min-h-11 text-sm font-semibold underline underline-offset-2"
+        disabled={pending}
+      >
+        {pending ? "Checking…" : "Refresh status from WordPress"}
+      </button>
+      <Message state={state} />
+    </form>
+  );
+}
+
+/** Imports recent posts or pages into the project's knowledge. */
+export function WordPressImportForm({
+  action,
+  siteUrl,
+}: {
+  action: (
+    state: WordPressActionState,
+    formData: FormData,
+  ) => Promise<WordPressActionState>;
+  siteUrl: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, null);
+  return (
+    <form
+      action={formAction}
+      className="border-default bg-surface rounded-card mt-6 grid gap-4 border p-4 sm:grid-cols-3"
+    >
+      <p className="text-secondary text-sm sm:col-span-3">
+        <strong className="text-primary">Import from WordPress.</strong> Adds
+        the text of recent posts or pages from {siteUrl} as documents, so new
+        content can follow what the site already says.
+      </p>
+      <div>
+        <label className="text-sm font-semibold" htmlFor="wp-import-type">
+          What
+        </label>
+        <select
+          className={`${field} mt-1`}
+          defaultValue="post"
+          id="wp-import-type"
+          name="postType"
+        >
+          <option value="post">Posts</option>
+          <option value="page">Pages</option>
+        </select>
+      </div>
+      <div>
+        <label className="text-sm font-semibold" htmlFor="wp-import-limit">
+          How many (newest first)
+        </label>
+        <input
+          className={`${field} mt-1`}
+          defaultValue={20}
+          id="wp-import-limit"
+          max={50}
+          min={1}
+          name="limit"
+          type="number"
+        />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <button className={button} disabled={pending}>
+          {pending ? "Importing…" : "Import"}
+        </button>
+      </div>
+      <div className="sm:col-span-3">
         <Message state={state} />
       </div>
     </form>

@@ -404,6 +404,99 @@ export function createDeterministicCopySnapshot(
         achievementPlaceholders: ["[VERIFIED ACHIEVEMENT]"],
       };
       break;
+    case "NEWS_ARTICLE":
+      candidate = {
+        ...common,
+        contentType: "NEWS_ARTICLE",
+        headline: `${topic}: what is new`,
+        standfirst: brand.valueProposition,
+        lead: `${brand.brandSummary} shares news about ${topic}. [VERIFY WHO, WHAT, WHEN AND WHERE]`,
+        bodySections: sections,
+        quotePlaceholders: [
+          {
+            id: "quote-1",
+            speakerRole: "[AUTHORIZED SPOKESPERSON ROLE]",
+            quoteDraft: `[DRAFT QUOTE — VERIFY AND APPROVE] ${brand.brandPromise}`,
+          },
+        ],
+        sourcesToVerify: ["[DATE AND PLACE]", "[FIGURES QUOTED]"],
+        callToAction: cta,
+        metaDescription: brand.valueProposition.slice(0, 300),
+      };
+      break;
+    case "BRAND_STORY":
+      candidate = {
+        ...common,
+        contentType: "BRAND_STORY",
+        headline: `The story behind ${topic}`,
+        hook: brand.customerProblem,
+        character: brand.targetAudienceSummary,
+        challenge: brand.customerProblem,
+        turningPoint: brand.valueProposition,
+        resolution: brand.brandPromise,
+        takeaway: brand.mission,
+        callToAction: cta,
+        shortVersion: `${brand.customerProblem} ${brand.brandPromise}`.slice(
+          0,
+          1200,
+        ),
+      };
+      break;
+    case "HEADLINE_SET": {
+      const messages = [
+        brand.slogan,
+        ...brand.keyMarketingMessages,
+        brand.valueProposition,
+        `${topic}, made simple`,
+        `Discover ${topic}`,
+      ];
+      const unique = (values: string[], max: number) =>
+        [
+          ...new Map(
+            values.map((v) => [
+              v.slice(0, max).toLocaleLowerCase(),
+              v.slice(0, max),
+            ]),
+          ).values(),
+        ].slice(0, 5);
+      const variations = (values: string[], max: number, prefix: string) =>
+        unique(values, max).map((value, index) => ({
+          id: `${prefix}-${index + 1}`,
+          text: value,
+        }));
+      candidate = {
+        ...common,
+        contentType: "HEADLINE_SET",
+        context: `Headline, subheadline and call-to-action options for ${topic}.`,
+        headlines: variations(messages, 200, "headline"),
+        subheadlines: variations(
+          [
+            brand.valueProposition,
+            brand.brandPromise,
+            brand.positioning,
+            brand.brandSummary,
+            brand.mission,
+          ],
+          400,
+          "subheadline",
+        ),
+        callsToAction: variations(
+          [
+            cta,
+            ...brand.primaryCallsToAction,
+            "Learn more",
+            "Get started",
+            "Talk to us",
+          ],
+          80,
+          "cta",
+        ),
+        recommendedCombination:
+          "Pair the first headline with the first subheadline and call to action, then test the second set against it.",
+        testingNotes: "Change one element at a time when testing.",
+      };
+      break;
+    }
     case "COPY_BLOCK":
       candidate = {
         ...common,
@@ -904,6 +997,39 @@ function replaceTarget(
         return GeneralCopySnapshotSchema.parse({
           ...next,
           longBio: generated.longBio,
+        });
+      break;
+    }
+    case "NEWS_ARTICLE": {
+      if (generated.contentType !== "NEWS_ARTICLE") break;
+      if (field === "HEADLINE")
+        return GeneralCopySnapshotSchema.parse({
+          ...next,
+          headline: generated.headline,
+        });
+      if (field === "INTRODUCTION")
+        return GeneralCopySnapshotSchema.parse({
+          ...next,
+          lead: generated.lead,
+        });
+      if (field === "META_DESCRIPTION")
+        return GeneralCopySnapshotSchema.parse({
+          ...next,
+          metaDescription: generated.metaDescription,
+        });
+      break;
+    }
+    case "BRAND_STORY": {
+      if (generated.contentType !== "BRAND_STORY") break;
+      if (field === "HEADLINE")
+        return GeneralCopySnapshotSchema.parse({
+          ...next,
+          headline: generated.headline,
+        });
+      if (field === "CALL_TO_ACTION")
+        return GeneralCopySnapshotSchema.parse({
+          ...next,
+          callToAction: generated.callToAction,
         });
       break;
     }

@@ -1,5 +1,6 @@
 "use server";
 
+import { recordAudit } from "@/server/audit/audit-log";
 import { randomUUID } from "node:crypto";
 
 import { hash, verify } from "@node-rs/argon2";
@@ -36,6 +37,11 @@ export async function updateNameAction(
   await getPrisma().user.update({
     where: { id: user.id },
     data: { name: name.data },
+  });
+  await recordAudit(getPrisma(), {
+    userId: user.id,
+    kind: "settings.account",
+    summary: "Display name changed",
   });
   return { success: true, message: "Display name updated." };
 }
@@ -75,6 +81,11 @@ export async function changePasswordAction(
     }),
     getPrisma().session.deleteMany({ where: { userId: user.id } }),
   ]);
+  await recordAudit(getPrisma(), {
+    userId: user.id,
+    kind: "settings.password",
+    summary: "Password changed",
+  });
   const env = getServerEnv();
   const template = passwordChangedTemplate();
   await sendTransactionalEmailSafely({

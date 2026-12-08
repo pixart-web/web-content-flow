@@ -7,6 +7,8 @@ export const SocialPlatformSchema = z.enum([
   "FACEBOOK",
   "LINKEDIN",
   "X",
+  "TIKTOK",
+  "YOUTUBE",
 ]);
 export const SocialObjectiveSchema = z.enum([
   "AWARENESS",

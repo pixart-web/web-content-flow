@@ -31,6 +31,12 @@ function fakeWordPress() {
     const id = match[2] ? Number(match[2]) : nextId++;
     if (match[2] && !posts.has(id))
       return Response.json({ code: "rest_post_invalid_id" }, { status: 404 });
+    if ((init.method ?? "GET") === "GET")
+      return Response.json({
+        id,
+        status: posts.get(id)!.status,
+        link: `${site}/?p=${id}`,
+      });
     posts.set(id, { status: body.status });
     return Response.json({
       id,
@@ -60,7 +66,10 @@ describe("publishing to WordPress", () => {
       where: { contentItemId: item.id },
     });
     await prisma.activityEvent.deleteMany({
-      where: { kind: "wordpress.published", subjectId: item.id },
+      where: {
+        kind: { in: ["wordpress.published", "wordpress.synced"] },
+        subjectId: item.id,
+      },
     });
     await prisma.contentItem.update({
       where: { id: item.id },
@@ -189,5 +198,55 @@ describe("publishing to WordPress", () => {
       },
     });
     expect(publication.remotePostId).not.toBe(40);
+  });
+
+  it("pulls remote status changes, including posts deleted on the site", async () => {
+    const { syncPublications } =
+      await import("../../src/server/wordpress/wordpress-publish-service");
+    const page = await prisma.wordPressPublication.findUniqueOrThrow({
+      where: {
+        contentItemId_siteUrl_postType: {
+          contentItemId: itemId,
+          siteUrl: site,
+          postType: "page",
+        },
+      },
+    });
+    wp.posts.set(page.remotePostId, { status: "publish" });
+    const post = await prisma.wordPressPublication.findUniqueOrThrow({
+      where: {
+        contentItemId_siteUrl_postType: {
+          contentItemId: itemId,
+          siteUrl: site,
+          postType: "post",
+        },
+      },
+    });
+    wp.posts.delete(post.remotePostId);
+
+    const result = await syncPublications(prisma, { userId, itemId });
+    expect(result).toMatchObject({
+      ok: true,
+      value: { checked: 2, changed: 2 },
+    });
+    const after = await prisma.wordPressPublication.findMany({
+      where: { contentItemId: itemId },
+      orderBy: { postType: "asc" },
+    });
+    expect(after.map((row) => [row.postType, row.remoteStatus])).toEqual([
+      ["page", "publish"],
+      ["post", "deleted"],
+    ]);
+    expect(after[0]!.scheduledAt).toBeNull();
+    const again = await syncPublications(prisma, { userId, itemId });
+    expect(again).toMatchObject({
+      ok: true,
+      value: { checked: 1, changed: 0 },
+    });
+    expect(
+      await prisma.activityEvent.count({
+        where: { kind: "wordpress.synced", subjectId: itemId },
+      }),
+    ).toBe(2);
   });
 });

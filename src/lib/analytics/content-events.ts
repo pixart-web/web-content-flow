@@ -142,6 +142,8 @@ const ContentEventPropertiesSchema = z
         "LINKEDIN_AD",
         "CREATIVE_BRIEF",
         "IMAGE_PROMPT_PACK",
+        "CAMPAIGN_PLAN",
+        "AB_TEST_PLAN",
         "VIDEO_SCRIPT",
         "SHOT_LIST",
         "VOICE_OVER_SCRIPT",
@@ -162,6 +164,9 @@ const ContentEventPropertiesSchema = z
         "COMPANY_BIO",
         "EXECUTIVE_BIO",
         "COPY_BLOCK",
+        "NEWS_ARTICLE",
+        "BRAND_STORY",
+        "HEADLINE_SET",
         "EDITORIAL_CALENDAR",
         "CAMPAIGN_PLAN",
         "CONTENT_SCHEDULE",
@@ -183,7 +188,7 @@ const ContentEventPropertiesSchema = z
     pageCount: z.number().int().min(0).max(10).optional(),
     sectionType: z.string().max(32).optional(),
     socialPlatform: z
-      .enum(["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X"])
+      .enum(["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X", "TIKTOK", "YOUTUBE"])
       .optional(),
     socialObjective: z
       .enum([

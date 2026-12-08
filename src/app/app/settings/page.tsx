@@ -47,6 +47,17 @@ export default async function SettingsPage() {
             "/app/settings/wordpress",
             "Publish and schedule on your site",
           ],
+          [
+            "Prompt library",
+            "/app/settings/prompts",
+            "See the prompts and add your own instructions",
+          ],
+          ["Audit log", "/app/settings/audit", "Sign-ins and settings changes"],
+          [
+            "Resources",
+            "/app/settings/resources",
+            "Memory, processor and the local model in use",
+          ],
           ...(localMode
             ? [
                 [

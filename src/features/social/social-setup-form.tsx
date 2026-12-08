@@ -28,7 +28,14 @@ type FormFields = {
   mockScenario: SocialGenerationRequest["mockScenario"];
 };
 
-const platforms: SocialPlatform[] = ["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X"];
+const platforms: SocialPlatform[] = [
+  "INSTAGRAM",
+  "FACEBOOK",
+  "LINKEDIN",
+  "X",
+  "TIKTOK",
+  "YOUTUBE",
+];
 const objectives: SocialObjective[] = [
   "AWARENESS",
   "EDUCATION",

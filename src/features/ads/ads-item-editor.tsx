@@ -15,6 +15,7 @@ import {
 } from "@/features/content/content-actions";
 import { regenerateAdsAction } from "./ads-actions";
 import { ClaimReviewNotice } from "@/features/content/claim-review-notice";
+import { AbTestPlanEditor, CampaignPlanEditor } from "./ads-plan-editor";
 
 type Version = {
   id: string;
@@ -518,6 +519,10 @@ export function AdsItemEditor({
               </button>
             </div>
           </fieldset>
+        ) : draft.contentType === "CAMPAIGN_PLAN" ? (
+          <CampaignPlanEditor draft={draft} editing={editing} update={update} />
+        ) : draft.contentType === "AB_TEST_PLAN" ? (
+          <AbTestPlanEditor draft={draft} editing={editing} update={update} />
         ) : (
           <div className="space-y-4">
             <p className="border-default bg-surface-subtle rounded-control border p-3 text-sm">

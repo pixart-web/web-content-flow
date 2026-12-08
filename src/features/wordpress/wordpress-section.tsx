@@ -6,8 +6,11 @@ import { getPrisma } from "@/server/db/prisma";
 import { listPublications } from "@/server/wordpress/wordpress-publish-service";
 import { getWordPressSettings } from "@/server/wordpress/wordpress-settings";
 
-import { publishToWordPressAction } from "./wordpress-actions";
-import { WordPressPublishForm } from "./wordpress-forms";
+import {
+  publishToWordPressAction,
+  syncWordPressAction,
+} from "./wordpress-actions";
+import { WordPressPublishForm, WordPressSyncForm } from "./wordpress-forms";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -15,6 +18,8 @@ const STATUS_LABELS: Record<string, string> = {
   future: "Scheduled",
   pending: "Pending review",
   private: "Private",
+  trash: "In the trash",
+  deleted: "Deleted on the site",
 };
 
 /** Send one content item to the connected WordPress site. */
@@ -25,13 +30,31 @@ export async function WordPressSection({
 }: {
   userId: string;
   path: string;
-  item: { id: string; module: string; type: string; status: string };
+  item: {
+    id: string;
+    module: string;
+    type: string;
+    status: string;
+    projectId?: string;
+  };
 }) {
   if (item.module === "COPY" && item.type === "FOUNDATION_COPY") return null;
   const prisma = getPrisma();
-  const [settings, publications] = await Promise.all([
+  const [settings, publications, images] = await Promise.all([
     getWordPressSettings(prisma, userId),
     listPublications(prisma, userId, item.id),
+    item.projectId
+      ? prisma.asset.findMany({
+          where: {
+            projectId: item.projectId,
+            project: { userId },
+            mimeType: { startsWith: "image/" },
+          },
+          select: { id: true, name: true },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        })
+      : Promise.resolve([]),
   ]);
   const status = WorkflowStatusSchema.safeParse(item.status);
   const approved = status.success && canPublishLive(status.data);
@@ -86,12 +109,21 @@ export async function WordPressSection({
               ))}
             </ul>
           ) : null}
+          {publications.length ? (
+            <WordPressSyncForm
+              action={syncWordPressAction.bind(null, {
+                itemId: item.id,
+                path,
+              })}
+            />
+          ) : null}
           <WordPressPublishForm
             action={publishToWordPressAction.bind(null, {
               itemId: item.id,
               path,
             })}
             approved={approved}
+            images={images}
           />
         </>
       )}

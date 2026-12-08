@@ -179,6 +179,10 @@ model User {
   passwordResetTokens   PasswordResetToken[]
   contentExports        ContentExport[]
   integrations          UserIntegration[]
+  clients               Client[]
+  notifications         Notification[]
+  promptOverrides       PromptOverride[]
+  auditLogs             AuditLog[]
 }
 
 model Account {
@@ -242,12 +246,20 @@ model Project {
   activityEvents               ActivityEvent[]
   videoRenders                 VideoRender[]
   wordPressPublications        WordPressPublication[]
+  assets                       Asset[]
+  memories                     ProjectMemory[]
+  workflowRules                WorkflowRule[]
+  scheduledTasks               ScheduledTask[]
+  clientId                     String?
+  client                       Client?                @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  websiteUrl                   String?
   currentBrandProfileVersionId String?                @unique
   currentBrandProfileVersion   BrandProfileVersion?   @relation("CurrentBrandProfileVersion", fields: [currentBrandProfileVersionId], references: [id], onDelete: SetNull)
   user                         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([userId, updatedAt(sort: Desc)])
+  @@index([clientId])
 }
 
 model PasswordResetToken {
@@ -432,6 +444,8 @@ model ContentItem {
   currentVersionId            String?              @unique
   sourceJobId                 String?              @unique
   sourceBrandProfileVersionId String
+  dueDate                     DateTime?
+  assignee                    String?
   createdAt                   DateTime             @default(now())
   updatedAt                   DateTime             @updatedAt
   project                     Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -698,4 +712,140 @@ model WordPressPublication {
 
   @@unique([contentItemId, siteUrl, postType])
   @@index([projectId, updatedAt(sort: Desc)])
+}
+
+// A client of the agency: groups several projects (brands and websites).
+model Client {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  website   String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects  Project[]
+
+  @@unique([userId, name])
+  @@index([userId, name])
+}
+
+// Brand assets and project files (logos, fonts, images, documents). The bytes
+// live under MEDIA_DIR/assets/<projectId>/; kind and role are text, not enums.
+model Asset {
+  id          String   @id @default(cuid())
+  projectId   String
+  kind        String
+  role        String?
+  name        String
+  fileName    String
+  mimeType    String
+  byteSize    Int
+  sha256      String
+  storagePath String
+  altText     String?
+  tags        Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, sha256])
+  @@index([projectId, kind, createdAt(sort: Desc)])
+}
+
+// Decisions and preferences learned for a project, given to every generation.
+model ProjectMemory {
+  id        String   @id @default(cuid())
+  projectId String
+  kind      String
+  text      String
+  source    String   @default("MANUAL")
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)])
+}
+
+// Custom workflow: when a content item reaches a status, run an action
+// (notify, send to WordPress, queue a transformation).
+model WorkflowRule {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  trigger   String
+  module    String?
+  action    String
+  config    Json
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, trigger, enabled])
+}
+
+// Recurring work run by the worker's scheduler (agents, digests, batches).
+model ScheduledTask {
+  id         String    @id @default(cuid())
+  projectId  String
+  kind       String
+  name       String
+  frequency  String
+  config     Json
+  enabled    Boolean   @default(true)
+  nextRunAt  DateTime
+  lastRunAt  DateTime?
+  lastStatus String?
+  lastResult String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, nextRunAt])
+  @@index([projectId, createdAt(sort: Desc)])
+}
+
+// In-app notifications for the account owner.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  projectId String?
+  kind      String
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+// Extra instructions the owner adds to a prompt, on top of the versioned one.
+model PromptOverride {
+  id           String   @id @default(cuid())
+  userId       String
+  promptKey    String
+  instructions String
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, promptKey])
+}
+
+// Account-level audit trail: sign-ins and settings changes.
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  summary   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
 }

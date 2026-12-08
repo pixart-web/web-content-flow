@@ -9,12 +9,16 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { assignProjectAction } from "@/features/clients/client-actions";
+import { ProjectClientForm } from "@/features/clients/client-forms";
 import { GenerationStatus } from "@/features/projects/generation-status";
 import { GenerateProofContent } from "@/features/content/generate-proof-content";
 import { ContentJobStatus } from "@/features/content/content-job-status";
 import { aiStatusLabel, serverAiStatus } from "@/features/studio/studio-data";
 import styles from "@/features/studio/studio.module.css";
 import { requireUser } from "@/server/auth/require-user";
+import { projectRecommendations } from "@/server/automation/recommendation-service";
+import { getWordPressSettings } from "@/server/wordpress/wordpress-settings";
 import { getPrisma } from "@/server/db/prisma";
 import { createPhase2Repository } from "@/server/repositories/phase-2-repository";
 import { createContentRepository } from "@/server/repositories/content-repository";
@@ -87,7 +91,19 @@ export default async function ProjectOverviewPage({
   const job = project.generationJobs.find(
     (candidate) => candidate.module === "BRAND_PROFILE",
   );
-  const [items, contentJob, moduleCounts] = await Promise.all([
+  const [clients, placement] = await Promise.all([
+    getPrisma().client.findMany({
+      where: { userId: user.id },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    getPrisma().project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { clientId: true, websiteUrl: true },
+    }),
+  ]);
+  const wordpress = await getWordPressSettings(getPrisma(), user.id);
+  const [items, contentJob, moduleCounts, advice] = await Promise.all([
     createContentRepository(getPrisma()).listProjectItems(
       user.id,
       projectId,
@@ -106,6 +122,12 @@ export default async function ProjectOverviewPage({
       by: ["module"],
       where: { projectId, project: { userId: user.id } },
       _count: { _all: true },
+    }),
+    projectRecommendations(getPrisma(), {
+      userId: user.id,
+      projectId,
+      withSeo: true,
+      wordpressConnected: wordpress.configured,
     }),
   ]);
 
@@ -133,6 +155,32 @@ export default async function ProjectOverviewPage({
           </p>
         )}
       </section>
+      {advice.length ? (
+        <section
+          aria-labelledby="project-advice"
+          className="border-default bg-surface rounded-panel border p-6"
+        >
+          <h2
+            className="font-display text-xl font-semibold"
+            id="project-advice"
+          >
+            Recommended next
+          </h2>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {advice.slice(0, 5).map((item) => (
+              <li key={item.id}>
+                <Link
+                  className="text-link font-semibold underline underline-offset-2"
+                  href={item.href}
+                >
+                  {item.title}
+                </Link>
+                <span className="text-secondary"> — {item.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="project-modules" className={styles.home}>
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="project-modules">
@@ -270,6 +318,31 @@ export default async function ProjectOverviewPage({
               Generate the Brand Profile before creating proof content.
             </p>
           )}
+        </div>
+      </section>
+      <section
+        aria-labelledby="project-client-heading"
+        className="border-default bg-surface rounded-panel border p-6"
+      >
+        <h2
+          className="font-display text-xl font-semibold"
+          id="project-client-heading"
+        >
+          Client and website
+        </h2>
+        <p className="text-secondary mt-2 text-sm">
+          Group this project under a client.{" "}
+          <Link className="text-link underline" href="/app/clients">
+            Manage clients
+          </Link>
+        </p>
+        <div className="mt-4 max-w-md">
+          <ProjectClientForm
+            action={assignProjectAction.bind(null, projectId)}
+            clientId={placement.clientId}
+            clients={clients}
+            websiteUrl={placement.websiteUrl}
+          />
         </div>
       </section>
     </div>

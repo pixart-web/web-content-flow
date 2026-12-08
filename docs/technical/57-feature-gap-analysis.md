@@ -1,18 +1,34 @@
 # 57 — Análise de lacunas: lista global de funcionalidades vs. estado atual
 
-**Data:** 2026-11-30 · **Base:** `main` em `dc61d9f`, mais o ramo `feat/production-suite` e os PRs #82–#84 · **Fonte:** a "Lista global de funcionalidades" e o roadmap de 8 fases enviados pelo dono.
+**Data:** 2026-11-30, atualizado a 2026-12-08 (ronda 2) · **Base:** `main` em `dc61d9f`, mais o ramo `feat/production-suite` e os PRs #82–#84 · **Fonte:** a "Lista global de funcionalidades" e o roadmap de 8 fases enviados pelo dono.
 
 Legenda: ✅ existe · 🟡 parcial · ⏳ por fazer · 🔒 depende de uma decisão ou de um recurso do dono · 🚫 fase futura (decisão já tomada).
 
 **Resumo:** a base técnica das fases 01–03 está feita, e a fase 03 está quase completa. A app desktop, a base de dados local, a IA local com catálogo e avaliação, a RAG e os módulos de produção já funcionam. Esta ronda acrescentou quatro coisas: o fluxo de aprovação, o SEO Studio, o Insights (analytics, atividade e comparação de períodos) e a pesquisa global.
 
-O que falta concentra-se em três grupos:
+**Ronda 2 (2026-12-08, ramo `feat/wordpress`):** fechou tudo o que dependia só da equipa técnica:
 
-- Transformações de texto com IA: reescrever, traduzir, adaptar.
-- Identidade visual da marca: logótipos, tipografia, biblioteca de recursos.
-- Tudo o que depende de integrações externas: WordPress, redes sociais, Kiko e SearchAnvil.
+- clientes, tarefas com responsável e prazo, memória do projeto, ativos (incluindo áudio) e guidelines;
+- biblioteca de prompts, auditoria e monitorização de recursos;
+- novos tipos de conteúdo: notícia, história da marca, títulos/CTA, plano de campanha e plano de testes A/B;
+- repurpose, datas por país e auditoria de ALT text;
+- WordPress parte 2: importação, categorias e tags, imagem destacada e sincronização;
+- workflows, agendador, agentes por área, notificações e recomendações;
+- extração de PDF e DOCX;
+- montagem do vídeo final com ffmpeg;
+- backup do workspace com ficheiros e memória.
 
-Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
+O que falta depende do dono (🔒) ou de uma fase futura:
+
+- modelos de imagem e de voz locais (licenças e downloads);
+- LF-19 num Mac real de 16 GB;
+- Claude e Gemini como fornecedores pagos opcionais;
+- webhooks WordPress (exigem um plugin);
+- contratos com o Kiko, o SearchAnvil, o Nodera e o PIXART Core;
+- utilizadores, roles e sincronização (fase 08);
+- assinatura Apple;
+- relatórios com dados externos;
+- o Experience Studio (fase 05).
 
 ## 1. Dashboard e gestão de projetos
 
@@ -20,9 +36,9 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 |---|---|---|
 | Dashboard geral | ✅ | Studio home (`/app`), dashboard clássico |
 | Múltiplos projetos | ✅ | `/app/projects` |
-| Clientes e marcas | 🟡 | Cada projeto é uma marca (`brandName`). Falta a entidade "cliente" com vários projetos e websites |
-| Websites por cliente | 🟡 | Um website por projeto. Falta agrupar por cliente |
-| Gestão de tarefas | 🟡 | **Novo:** o quadro de produção funciona como gestão de tarefas por estado. Faltam responsáveis e prazos |
+| Clientes e marcas | ✅ **Ronda 2** | Entidade `Client` (`/app/clients`): vários projetos por cliente, website e notas |
+| Websites por cliente | ✅ **Ronda 2** | Cada projeto guarda o seu website (`websiteUrl`) e os projetos agrupam-se por cliente |
+| Gestão de tarefas | ✅ **Ronda 2** | Quadro de produção com responsável, prazo, marcador de atraso e ações em massa (estado, prazo, responsável) |
 | Histórico de atividades | ✅ **Novo** | Insights → Atividade: gerações, edições, restauros, aprovações, Brand Profile, conhecimento e falhas |
 | Indicadores de desempenho | ✅ **Novo** | Insights: criados, aprovados, publicados, pipeline, uso da IA |
 | Onboarding de projetos | ✅ | Assistente de projeto, Brief e onboarding de conta |
@@ -38,19 +54,19 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 | Motor integrado e modelos locais | ✅ | Ollama local, adapter com JSON Schema (docs 46 e 48) |
 | Modelos open-source, gestão e instalação | ✅ | Catálogo só com Apache-2.0 e MIT, digest, download com progresso, perfis por hardware (LF-14 a LF-17) |
 | Escolha automática do modelo e AI Model Router | ✅ | `gateway/router.ts` e `task-policy.ts`: política por tarefa, com fallback |
-| Biblioteca de prompts | 🟡 | Registo versionado no código (`src/ai/prompts`). Falta a interface para ver e ajustar prompts |
+| Biblioteca de prompts | ✅ **Ronda 2** | Settings → Prompts: ver os prompts versionados e guardar ajustes próprios, com registo de auditoria |
 | Skills próprias | ✅ | Manifesto de skills por módulo (LF-24, doc 53) |
-| Agentes e agentes por área | ⏳ | Não há agentes autónomos. Pré-requisito: o fluxo de aprovação (já feito) e uma fila de tarefas encadeadas |
+| Agentes e agentes por área | ✅ **Ronda 2** | Agentes de Produção, SEO, Social e Copy (`src/server/automation/agents.ts`), corridos por tarefas agendadas. Propõem; o conteúdo novo chega ao quadro para aprovação |
 | Base de conhecimento por cliente e RAG | ✅ | Conhecimento por projeto, bge-m3, pgvector, isolamento por projeto (LF-25) |
-| Memória contextual por projeto | 🟡 | O Brief, o Brand Profile e o conhecimento entram em cada geração. Falta memória de decisões e preferências aprendidas |
-| Processamento de documentos | 🟡 | Texto e Markdown. Falta extrair texto de PDF e DOCX |
+| Memória contextual por projeto | ✅ **Ronda 2** | Separador Memory: decisões e preferências (fixáveis) que entram em cada geração |
+| Processamento de documentos | ✅ **Ronda 2** | Texto, Markdown, **PDF** (FlateDecode, ToUnicode, WinAnsi/MacRoman) e **DOCX**, sem dependências novas (`src/server/knowledge/extract`). PDFs digitalizados e cifrados dão um erro claro (não há OCR) |
 | Geração estruturada | ✅ | Todos os módulos, com validação zod e reparação |
 | Tarefas em segundo plano e filas | ✅ | Worker com leases, tentativas e cancelamento |
-| Monitorização de recursos | 🟡 | O estado do modelo e o uso da IA (**novo**, no Insights). Falta medir RAM e GPU em tempo real |
+| Monitorização de recursos | ✅ **Ronda 2** | Settings → Resources: memória, carga do processador, disco livre e modelos carregados (com VRAM) |
 | Servidor privado de IA opcional | ✅ | `openai-compatible` e servidor privado (LF-26 e LF-27) |
 | OpenAI, Claude, Gemini opcionais | 🟡 | Há OpenAI e qualquer servidor compatível. Claude e Gemini não têm adapter próprio: **custos por tokens, só ativar com decisão do dono** 🔒 |
 | Sem custos obrigatórios | ✅ | O modo local e o mock funcionam sem nenhuma chave |
-| **Modelo para Macs de 16 GB (LF-19)** | ⏳ | Ronda 7–8B a decorrer, com 3 de 4 já avaliados. `ministral-3:8b` (50 alegações), `qwen3:8b` (30) e `granite3.3:8b` (17) chumbam o critério Q3, que tolera no máximo 2. A referência `gemma4` teve 1. O `olmo-3:7b` está a correr |
+| **Modelo para Macs de 16 GB (LF-19)** | ⏳ 🔒 | Rota 2 fechada: os quatro modelos de 7–8B chumbaram na qualidade (doc 48, ronda 6; o `olmo-3:7b` nunca respondeu em 180 s). Rota 3 (`gemma4` com 16k) não passa como está em pt-PT. Próximo passo: corrigir o prompt pt-PT e medir num Mac real de 16 GB (doc 56, 4.1) |
 
 ## 3. Brand Management
 
@@ -58,8 +74,8 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 |---|---|---|
 | Perfil de marca, tom, público, posicionamento, produtos | ✅ | Brand Profile versionado, gerado a partir do Brief e editável |
 | Paleta de cores | ✅ | `colorPalette` no Brand Profile |
-| Logótipos, tipografia, biblioteca de recursos gráficos | ⏳ | Precisam de armazenamento de ficheiros local (ativos binários), que ainda não existe |
-| Brand guidelines | 🟡 | O conteúdo está no Brand Profile. Falta exportar um documento de guidelines |
+| Logótipos, tipografia, biblioteca de recursos gráficos | ✅ **Ronda 2** | Separador Assets: imagens, logótipos, fontes, documentos, vídeo e **áudio**, com deteção do tipo real, ALT text e etiquetas, em armazenamento local |
+| Brand guidelines | ✅ **Ronda 2** | Exportação das guidelines a partir do Brand Profile |
 | Contexto de marca usado pela IA e consistência | ✅ | Todas as gerações usam o Brand Profile e registam a versão usada |
 
 ## 4. Content Studio
@@ -67,10 +83,10 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 | Funcionalidade | Estado | Onde / o que falta |
 |---|---|---|
 | Artigos, blog, descrições de produto e serviço, institucional, landing, comerciais, copywriting | ✅ | General Copy: email, newsletter, descrições, outline e artigo de blog, comunicado, anúncio, FAQ, case study, proposta, mais Website e Foundation copy |
-| Notícias e storytelling | 🟡 | Coberto pelo comunicado e pelo artigo. Não há um tipo próprio |
+| Notícias e storytelling | ✅ **Ronda 2** | Tipos próprios: notícia e história da marca |
 | Reescrita, correção, tradução, adaptação a mercados | ✅ | Painel Transform em cada conteúdo, com versão nova e Restore (doc 59). Falta a avaliação própria na suite (ADR-077) |
-| Títulos, subtítulos e CTA | 🟡 | Fazem parte de cada geração. Falta gerar variações à parte |
-| Reutilização noutros formatos | 🟡 | O calendário liga conteúdos de vários módulos. Falta "converter este artigo em posts" |
+| Títulos, subtítulos e CTA | ✅ **Ronda 2** | Tipo "conjunto de títulos" com variações de título, subtítulo e CTA |
+| Reutilização noutros formatos | ✅ **Ronda 2** | Repurpose: converter um conteúdo noutros formatos (por exemplo, artigo em posts), manualmente, por regra de workflow ou pelo agente Social |
 | Editor, pré-visualização | ✅ | Editor por módulo, com validação |
 | Aprovação | ✅ **Novo** | Painel de aprovação em cada conteúdo e quadro de produção |
 | Histórico de revisões, exportação | ✅ | Versões e restauro. Exportação em txt, md, json e csv |
@@ -80,10 +96,10 @@ Também falta tudo o que é multimédia gerada: imagem, voz e vídeo.
 | Funcionalidade | Estado | Onde / o que falta |
 |---|---|---|
 | Planeamento, estrutura de páginas, conteúdos, landing, institucional, comerciais | ✅ | Website setup (tipo de site, páginas, conversão) e páginas com secções e SEO |
-| Sitemap e navegação | 🟡 | As páginas e os caminhos existem. Falta uma vista de sitemap e o menu |
+| Sitemap e navegação | ✅ **Ronda 2** | Vista Sitemap com a árvore de páginas e o menu |
 | Secções por IA | ✅ | Secções tipadas: intro, benefícios, processo, FAQ, CTA… |
 | Layouts, componentes reutilizáveis, pré-visualização responsiva, exportação de código | 🚫 | Pertencem ao **Experience Studio** (fase 05), por decisão |
-| Vários websites, integração com sites existentes | ⏳ | Depende da entidade cliente e da integração WordPress |
+| Vários websites, integração com sites existentes | ✅ **Ronda 2** | Um website por projeto, vários por cliente. Integração com WordPress existente (importar, publicar, sincronizar) |
 
 ## 6. Experience Studio — 🚫 fase 05
 
@@ -101,7 +117,7 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Legibilidade | ✅ **Novo** | Flesch em inglês e a adaptação portuguesa, mais a percentagem de frases longas |
 | Relatórios SEO | ✅ **Novo** | Download em Markdown |
 | Canibalização de palavras-chave | ✅ **Novo** | Páginas com a mesma palavra-chave principal |
-| ALT text | ⏳ | Só faz sentido quando houver imagens (Creative Studio) |
+| ALT text | ✅ **Ronda 2** | Auditoria no SEO Studio: imagens sem ALT, com nome de ficheiro, genérico, com mais de 125 caracteres ou repetido, com ligação aos Assets |
 | Pesquisa de palavras-chave, concorrentes, clusters, oportunidades | 🔒 | Precisam de dados de pesquisa externos (volumes, SERP). Fonte prevista: **SearchAnvil**, que não está ligado |
 
 ## 8. Social Media Studio
@@ -109,10 +125,10 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Funcionalidade | Estado | Onde / o que falta |
 |---|---|---|
 | Publicações, legendas, hashtags, carrosséis, stories | ✅ | Instagram, Facebook, LinkedIn, X. Regeneração por parte (corpo, legenda, hashtags) |
-| TikTok, YouTube | 🟡 | No Video Studio (Reels, TikTok, Shorts). Não há posts de texto para eles |
+| TikTok, YouTube | ✅ **Ronda 2** | Posts de texto para TikTok e YouTube, além do Video Studio |
 | Campanhas e adaptação por plataforma | ✅ | Campanha e plataforma em cada pedido |
 | Aprovação | ✅ **Novo** | Quadro de produção |
-| Pré-visualização | 🟡 | Vista de edição. Falta o mockup de cada rede |
+| Pré-visualização | ✅ **Ronda 2** | Mockup de cada rede no editor social |
 | Agendamento, publicação automática, histórico de publicações, desempenho | 🔒 | Precisam das APIs das redes (Meta, LinkedIn…), com conta e app aprovadas. Hoje "Agendado" e "Publicado" são estados manuais |
 
 ## 9. Creative Studio e 10. Video Studio
@@ -123,15 +139,15 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Prompts de imagem | ✅ | Image prompt pack (Ads) e prompt reutilizável no Brand Profile |
 | Geração e edição de imagem, remoção de fundos, banners, mockups, redimensionamento | ⏳ 🔒 | Precisam de um modelo de imagem local, como SDXL ou FLUX via ComfyUI ou mflux. Exige escolher o modelo e verificar a licença, e não cabe num Mac de 16 GB junto do modelo de texto |
 | Locução e texto em voz | ⏳ 🔒 | É possível localmente (Piper ou Kokoro TTS, licenças a confirmar). Precisa da aprovação do download |
-| Geração de vídeo | 🟡 **Novo** | Render de clips por cena com ComfyUI local (workflow à escolha) ou MiniMax H3 (cloud, opcional, pago), ver [58](58-video-studio-rendering.md). Falta: juntar os clips num vídeo final, locução, legendas queimadas |
+| Geração de vídeo | 🟡 **Ronda 2** | Render de clips por cena com ComfyUI local ou MiniMax H3 (opcional, pago), ver [58](58-video-studio-rendering.md). **Novo:** montagem do vídeo final com ffmpeg local (clips por ordem, áudio dos Assets como locução ou música, legendas a partir do guião). As legendas ficam como faixa própria; só são queimadas na imagem se o ffmpeg tiver libass. Falta a locução gerada (TTS 🔒) |
 
 ## 11. Advertising Studio
 
 | Funcionalidade | Estado | Onde / o que falta |
 |---|---|---|
 | Anúncios, copy, variações, públicos | ✅ | Google Search, Meta, LinkedIn, creative brief |
-| Planeamento de campanhas Meta e Google | 🟡 | O Campaign plan está no Calendar. Falta orçamento e segmentação estruturada |
-| Testes A/B | 🟡 | Há variações. Falta propor hipóteses de teste |
+| Planeamento de campanhas Meta e Google | ✅ **Ronda 2** | Tipo "plano de campanha" em Ads: orçamento e repartição por canal (soma 100%), públicos, calendário, licitação, KPIs e pressupostos a confirmar |
+| Testes A/B | ✅ **Ronda 2** | Tipo "plano de testes A/B": hipótese, variável, controlo e variante, métrica principal, duração mínima e regra de decisão |
 | Análise de resultados, otimização, integrações | 🔒 | Precisam de dados das plataformas de anúncios |
 
 ## 12. Editorial Calendar
@@ -141,7 +157,7 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Planos editoriais por IA, campanhas, por cliente e por plataforma | ✅ | Editorial calendar, campaign plan, content schedule |
 | Vista mensal, semanal e lista | ✅ | No calendário gerado |
 | Estados de produção, pendentes, aprovados, publicados | ✅ **Novo** | Quadro de produção e Insights |
-| Datas comemorativas e sazonalidade | 🟡 | O pedido aceita o contexto. Falta um calendário de datas por país |
+| Datas comemorativas e sazonalidade | ✅ **Ronda 2** | Datas por país (PT, BR, ES, FR, DE, IT, GB, US, com Páscoa e feriados móveis) no calendário e no contexto da IA |
 | Agendamento real | 🔒 | Precisa das integrações das redes (§8) |
 
 ## 13. Kiko · 14. WordPress · 15. Workflow & Automation
@@ -150,10 +166,10 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 |---|---|---|
 | Kiko como módulo ativável | ⏳ 🔒 | É um produto à parte (repo Agent) e partilha o Ollama. Para o integrar é preciso definir o contrato (API local ou partilha de base de dados): uma decisão de arquitetura |
 | WordPress: ligação, Application Passwords, REST, publicação, agendamento | ✅ | Doc 60. Sem plugin, pela REST API do core; a Application Password fica cifrada na base de dados, como as outras integrações |
-| WordPress: importação, categorias, tags, imagens, sincronização, webhooks | ⏳ | Próxima fase da integração (doc 60, limitações) |
-| Workflows, aprovação, publicação | 🟡 | **Novo:** fluxo de aprovação. Falta definir workflows à medida |
+| WordPress: importação, categorias, tags, imagens, sincronização, webhooks | 🟡 **Ronda 2** | Feito: importar posts e páginas para o conhecimento, categorias e tags (criadas se faltarem), imagem destacada a partir dos Assets (sem duplicar), sincronizar estados. Os **webhooks** precisam de um plugin no WordPress, fora do âmbito "sem plugin" 🔒 |
+| Workflows, aprovação, publicação | ✅ **Ronda 2** | Regras por projeto (separador Workflow): quando um conteúdo muda de estado → notificar, definir prazo, criar rascunho WordPress ou fazer repurpose. Nunca aprovam nem publicam sozinhas |
 | Filas, histórico de execuções, registo de erros | ✅ | Jobs com passos, estado, erros normalizados e histórico. Os erros aparecem no Insights |
-| Tarefas agendadas, encadeamento, lotes, notificações | ⏳ | Precisam de um agendador no worker |
+| Tarefas agendadas, encadeamento, lotes, notificações | ✅ **Ronda 2** | Agendador no worker: resumo de prazos, sincronização WordPress, lotes de conteúdo e agentes, de hora a hora até mensal, com encadeamento ("correr depois de"). Notificações na app com contador |
 
 ## 16. Analytics & Reporting
 
@@ -163,7 +179,7 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Produtividade, uso da IA, comparação de períodos, exportação | ✅ **Novo** | 7, 30 ou 90 dias contra o período anterior. CSV |
 | Relatórios SEO | ✅ **Novo** | SEO Studio |
 | Relatórios de redes sociais, campanhas e website (tráfego) | 🔒 | Precisam de dados externos (Meta, Google Analytics, Search Console) |
-| Recomendações por IA | ⏳ | Depois das transformações e dos agentes |
+| Recomendações por IA | ✅ **Ronda 2** | "Recomendado a seguir" no projeto e em Automation, a partir dos dados do próprio projeto (determinístico, sem custos) |
 
 ## 17. Clientes e equipas · 20. Segurança
 
@@ -171,7 +187,7 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 |---|---|---|
 | Autenticação segura, sessões, isolamento de projetos, proteção de dados | ✅ | Contas, sessões, rate limit, verificação do dono em todas as rotas |
 | Credenciais seguras | ✅ | Keychain no macOS, cofre do SO no Windows e no Linux |
-| Logs de auditoria | 🟡 **Novo** | `ActivityEvent` regista as mudanças de estado. Falta registar o login e as alterações de definições |
+| Logs de auditoria | ✅ **Ronda 2** | Settings → Audit: login, alterações de definições, clientes, prompts e WordPress, além do `ActivityEvent` |
 | Backups automáticos e recuperação | ✅ | Snapshot antes de cada migration, restauro, pacote de workspace |
 | Utilizadores, roles, permissões, colaboração, portal de cliente | ⏳ | Fase 08. A desktop tem um dono por instalação (LF-06). Precisa do servidor privado |
 | Quotas, subscrições, licenciamento, faturação | 🟡 | Os planos (`PlanId`) e as quotas de geração existem. O licenciamento e a faturação são do **PIXART Core** (fase 08) |
@@ -183,10 +199,10 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 |---|---|---|
 | macOS instalável, base de dados e armazenamento locais, offline, IA local | ✅ | `.dmg` arm64, PostgreSQL embebido, Ollama |
 | Windows e Linux | ✅ | `.zip` e instalador NSIS (#83), `.deb`, `.tar.gz` e AppImage (#84) |
-| Importação e exportação, backups, restauro | ✅ | Pacote de workspace, snapshots |
+| Importação e exportação, backups, restauro | ✅ | Pacote de workspace (agora com ficheiros e memória), snapshots |
 | Atualizações | 🟡 | Verificação a pedido. A instalação automática precisa da assinatura Apple 🔒 |
 | Configurações, servidor privado | ✅ | |
-| Gestão de ficheiros | ⏳ | Ligada aos ativos de marca e multimédia |
+| Gestão de ficheiros | ✅ **Ronda 2** | Assets por projeto. O pacote de workspace leva os ficheiros e a memória do projeto |
 | Sincronização, versão web | 🟡 | O modo servidor e o Docker Compose existem. A sincronização entre instalações não |
 
 ## 19. Ecossistema PIXART

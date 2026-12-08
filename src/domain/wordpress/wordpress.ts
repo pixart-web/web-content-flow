@@ -91,6 +91,19 @@ export const POST_TYPES = ["post", "page"] as const;
 export const PUBLISH_MODES = ["draft", "publish", "schedule"] as const;
 export type PublishMode = (typeof PUBLISH_MODES)[number];
 
+const TermListSchema = z
+  .string()
+  .trim()
+  .max(600)
+  .optional()
+  .transform((value) => termNames(value ?? ""))
+  .refine((names) => names.length <= 10, {
+    message: "Use up to 10 categories and 10 tags.",
+  })
+  .refine((names) => names.every((name) => name.length <= 60), {
+    message: "Keep each category or tag under 60 characters.",
+  });
+
 export const PublishRequestSchema = z
   .object({
     postType: z.enum(POST_TYPES),
@@ -99,6 +112,9 @@ export const PublishRequestSchema = z
       .string()
       .datetime({ offset: true, message: "Choose a valid date and time." })
       .optional(),
+    categories: TermListSchema,
+    tags: TermListSchema,
+    featuredAssetId: z.string().trim().min(1).max(64).optional(),
   })
   .superRefine((value, context) => {
     if (value.mode !== "schedule") return;
@@ -115,11 +131,13 @@ export const PublishRequestSchema = z
         message: "Choose a time in the future.",
       });
   })
-  .transform((value) =>
-    value.mode === "schedule"
-      ? value
-      : { postType: value.postType, mode: value.mode },
-  );
+  .transform(({ scheduledAt, ...value }) => ({
+    ...value,
+    // Pages have no categories or tags in WordPress core.
+    categories: value.postType === "post" ? value.categories : [],
+    tags: value.postType === "post" ? value.tags : [],
+    ...(value.mode === "schedule" ? { scheduledAt } : {}),
+  }));
 export type PublishRequest = z.infer<typeof PublishRequestSchema>;
 
 /** Publishing or scheduling live is for approved content only. */
@@ -142,4 +160,68 @@ export function workflowStatusAfter(
 /** WordPress post status for a mode. */
 export function wordPressStatus(mode: PublishMode) {
   return mode === "draft" ? "draft" : mode === "publish" ? "publish" : "future";
+}
+
+/** "News, Tips ,news" → ["News", "Tips"]: trimmed, de-duplicated (case-blind). */
+export function termNames(value: string) {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const raw of value.split(",")) {
+    const name = raw.trim().replace(/\s+/g, " ");
+    const key = name.toLocaleLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  hellip: "…",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+};
+
+/** WordPress rendered HTML to plain text with paragraph breaks. Used to
+ * import posts as reference material; nothing is rendered back as HTML. */
+export function htmlToText(html: string) {
+  return html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|figure|section|tr)>/gi, "\n\n")
+    .replace(/<li[^>]*>/gi, "- ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+      if (entity[0] === "#") {
+        const code =
+          entity[1]?.toLowerCase() === "x"
+            ? parseInt(entity.slice(2), 16)
+            : parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      }
+      return ENTITIES[entity.toLowerCase()] ?? match;
+    })
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+/** The WordPress media slug for an asset: stable per file content, so the
+ * same image is uploaded once and reused. */
+export function mediaSlugFor(sha256: string) {
+  return `wcf-${sha256.slice(0, 16)}`;
 }

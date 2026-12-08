@@ -69,7 +69,7 @@ describe("publish requests", () => {
   it("accepts a draft, a publication and a future schedule", () => {
     expect(
       PublishRequestSchema.parse({ postType: "post", mode: "draft" }),
-    ).toEqual({ postType: "post", mode: "draft" });
+    ).toEqual({ postType: "post", mode: "draft", categories: [], tags: [] });
     expect(
       PublishRequestSchema.parse({
         postType: "page",
@@ -100,5 +100,47 @@ describe("publish requests", () => {
     expect(workflowStatusAfter("DRAFT", "publish")).toBeNull();
     expect(workflowStatusAfter("APPROVED", "draft")).toBeNull();
     expect(workflowStatusAfter("PUBLISHED", "schedule")).toBeNull();
+  });
+});
+
+describe("WordPress part 2 helpers", () => {
+  it("parses category and tag lists", async () => {
+    const { termNames, PublishRequestSchema } = await import("./wordpress");
+    expect(termNames(" News, tips ,news,, Tips ")).toEqual(["News", "tips"]);
+    const post = PublishRequestSchema.parse({
+      postType: "post",
+      mode: "draft",
+      categories: "News, Guides",
+      tags: "shoes",
+    });
+    expect(post.categories).toEqual(["News", "Guides"]);
+    expect(post.tags).toEqual(["shoes"]);
+    const page = PublishRequestSchema.parse({
+      postType: "page",
+      mode: "draft",
+      categories: "News",
+    });
+    expect(page.categories).toEqual([]);
+    expect(
+      PublishRequestSchema.safeParse({
+        postType: "post",
+        mode: "draft",
+        tags: Array.from({ length: 11 }, (_, i) => `t${i}`).join(","),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("turns rendered HTML into plain text", async () => {
+    const { htmlToText } = await import("./wordpress");
+    expect(
+      htmlToText(
+        "<p>Hello&nbsp;<strong>world</strong> &amp; more&#8230;</p><script>x()</script><ul><li>One</li><li>Two</li></ul>",
+      ),
+    ).toBe("Hello world & more…\n\n- One\n\n- Two");
+  });
+
+  it("derives a stable media slug", async () => {
+    const { mediaSlugFor } = await import("./wordpress");
+    expect(mediaSlugFor("abcdef0123456789ffff")).toBe("wcf-abcdef0123456789");
   });
 });

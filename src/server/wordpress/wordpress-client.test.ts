@@ -2,8 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { currentUser, discoverApiBase, savePost, WordPressError } =
-  await import("./wordpress-client");
+const {
+  currentUser,
+  discoverApiBase,
+  ensureMedia,
+  ensureTerms,
+  savePost,
+  WordPressError,
+} = await import("./wordpress-client");
 
 const connection = {
   siteUrl: "https://example.com",
@@ -141,5 +147,66 @@ describe("WordPress client", () => {
         body: { title: "T", content: "C", status: "future" },
       }),
     ).rejects.toThrow("WordPress refused the request: Invalid date.");
+  });
+});
+
+describe("WordPress terms and media", () => {
+  it("reuses an existing term and creates a missing one", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, [{ id: 7, name: "News &amp; Views" }]))
+      .mockResolvedValueOnce(json(200, [{ id: 9, name: "Guides old" }]))
+      .mockResolvedValueOnce(json(201, { id: 12, name: "Guides" }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      ensureTerms(connection, "categories", ["news & views", "Guides"]),
+    ).resolves.toEqual([7, 12]);
+    const create = fetchMock.mock.calls[2]!;
+    expect(create[1].method).toBe("POST");
+    expect(JSON.parse(String(create[1].body))).toEqual({ name: "Guides" });
+  });
+
+  it("uploads an image once and sets its ALT text", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, []))
+      .mockResolvedValueOnce(json(201, { id: 55 }))
+      .mockResolvedValueOnce(json(200, { id: 55 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const id = await ensureMedia(connection, {
+      slug: "wcf-abc",
+      fileName: "hero image.png",
+      mimeType: "image/png",
+      bytes: new Uint8Array([137, 80, 78, 71]),
+      altText: "Red shoe",
+      title: "Hero",
+    });
+    expect(id).toBe(55);
+    const upload = fetchMock.mock.calls[1]!;
+    expect(upload[1].headers["Content-Type"]).toBe("image/png");
+    expect(upload[1].headers["Content-Disposition"]).toBe(
+      'attachment; filename="wcf-abc.png"',
+    );
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1].body))).toMatchObject({
+      alt_text: "Red shoe",
+    });
+  });
+
+  it("skips the upload when the image is already on the site", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, [{ id: 31, alt_text: "Red shoe" }]));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      ensureMedia(connection, {
+        slug: "wcf-abc",
+        fileName: "a.png",
+        mimeType: "image/png",
+        bytes: new Uint8Array([1]),
+        altText: "Red shoe",
+        title: "Hero",
+      }),
+    ).resolves.toBe(31);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

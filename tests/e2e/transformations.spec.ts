@@ -15,8 +15,12 @@ test("queues a translation as a new version and blocks a second run", async ({
   const panel = page.getByRole("region", { name: "Transform" });
   await expect(panel).toBeVisible();
 
-  await panel.getByLabel("Transformation").selectOption("TRANSLATE");
-  await expect(panel.getByLabel("Language")).toHaveValue("pt-PT");
+  await panel
+    .getByLabel("Transformation", { exact: true })
+    .selectOption("TRANSLATE");
+  await expect(panel.getByLabel("Language", { exact: true })).toHaveValue(
+    "pt-PT",
+  );
   await expect(
     panel.getByText("Translate every text field into another language."),
   ).toBeVisible();
@@ -51,7 +55,12 @@ test("market adaptation needs a market", async ({ page }) => {
     .getByRole("link", { name: /UrbanStride Google Search ad/ })
     .click();
   const panel = page.getByRole("region", { name: "Transform" });
-  await panel.getByLabel("Transformation").selectOption("ADAPT_MARKET");
-  await expect(panel.getByLabel("Market")).toHaveAttribute("required", "");
-  await expect(panel.getByLabel("Language")).toHaveCount(0);
+  await panel
+    .getByLabel("Transformation", { exact: true })
+    .selectOption("ADAPT_MARKET");
+  await expect(panel.getByLabel("Market", { exact: true })).toHaveAttribute(
+    "required",
+    "",
+  );
+  await expect(panel.getByLabel("Language", { exact: true })).toHaveCount(0);
 });

@@ -38,10 +38,13 @@ export function TransformForm({
       // step with the select it puts back to the first option.
       onReset={() => setKind("REWRITE")}
     >
-      <label className="text-sm font-semibold">
-        Transformation
+      <div>
+        <label className="text-sm font-semibold" htmlFor="transform-kind">
+          Transformation
+        </label>
         <select
           aria-describedby="transform-hint"
+          id="transform-kind"
           className={`${field} mt-1`}
           name="kind"
           onChange={(event) =>
@@ -61,7 +64,7 @@ export function TransformForm({
         >
           {TRANSFORMATION_HINTS[kind]}
         </span>
-      </label>
+      </div>
       {kind === "TRANSLATE" ? (
         <label className="text-sm font-semibold">
           Language

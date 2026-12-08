@@ -42,6 +42,11 @@ export default async function SettingsPage() {
             "Export or import every project",
           ],
           ["Video", "/app/settings/video", "ComfyUI and MiniMax H3"],
+          [
+            "WordPress",
+            "/app/settings/wordpress",
+            "Publish and schedule on your site",
+          ],
           ...(localMode
             ? [
                 [

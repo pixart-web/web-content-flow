@@ -220,15 +220,15 @@ model VerificationToken {
 }
 
 model Project {
-  id                           String               @id @default(cuid())
+  id                           String                 @id @default(cuid())
   userId                       String
   name                         String
   brandName                    String
   type                         String
-  status                       ProjectStatus        @default(DRAFT)
-  outputLanguage               String               @default("English")
-  createdAt                    DateTime             @default(now())
-  updatedAt                    DateTime             @updatedAt
+  status                       ProjectStatus          @default(DRAFT)
+  outputLanguage               String                 @default("English")
+  createdAt                    DateTime               @default(now())
+  updatedAt                    DateTime               @updatedAt
   brief                        ProjectBrief?
   brandProfile                 BrandProfile?
   generationJobs               GenerationJob[]
@@ -241,9 +241,10 @@ model Project {
   knowledgeChunks              KnowledgeChunk[]
   activityEvents               ActivityEvent[]
   videoRenders                 VideoRender[]
-  currentBrandProfileVersionId String?              @unique
-  currentBrandProfileVersion   BrandProfileVersion? @relation("CurrentBrandProfileVersion", fields: [currentBrandProfileVersionId], references: [id], onDelete: SetNull)
-  user                         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wordPressPublications        WordPressPublication[]
+  currentBrandProfileVersionId String?                @unique
+  currentBrandProfileVersion   BrandProfileVersion?   @relation("CurrentBrandProfileVersion", fields: [currentBrandProfileVersionId], references: [id], onDelete: SetNull)
+  user                         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([userId, updatedAt(sort: Desc)])
@@ -676,4 +677,25 @@ model UserIntegration {
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, provider])
+}
+
+// A content item sent to a WordPress site: one row per item, site and post
+// type, so publishing again updates the same post instead of duplicating it.
+model WordPressPublication {
+  id            String    @id @default(cuid())
+  projectId     String
+  contentItemId String
+  siteUrl       String
+  postType      String
+  remotePostId  Int
+  remoteStatus  String
+  link          String?
+  versionId     String?
+  scheduledAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([contentItemId, siteUrl, postType])
+  @@index([projectId, updatedAt(sort: Desc)])
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { WorkflowPanel } from "@/features/workflow/workflow-panel";
 import { TransformSection } from "@/features/transformations/transform-section";
+import { WordPressSection } from "@/features/wordpress/wordpress-section";
 import { notFound } from "next/navigation";
 
 import { FoundationCopySnapshotSchema } from "@/domain/content/content-schemas";
@@ -131,6 +132,11 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
         <CalendarItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -220,6 +226,11 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
         <VideoItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -296,6 +307,11 @@ export default async function ContentItemPage({
           item={item}
           path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           projectId={projectId}
+          userId={user.id}
+        />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           userId={user.id}
         />
         <AdsItemEditor
@@ -378,6 +394,11 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
         <SocialItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -441,6 +462,11 @@ export default async function ContentItemPage({
           item={item}
           path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           projectId={projectId}
+          userId={user.id}
+        />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           userId={user.id}
         />
         <WebsitePageEditor
@@ -518,6 +544,11 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
         <CopyItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -593,6 +624,11 @@ export default async function ContentItemPage({
         item={item}
         path={`/app/projects/${projectId}/content/${module}/${itemId}`}
         projectId={projectId}
+        userId={user.id}
+      />
+      <WordPressSection
+        item={item}
+        path={`/app/projects/${projectId}/content/${module}/${itemId}`}
         userId={user.id}
       />
       <ContentItemEditor

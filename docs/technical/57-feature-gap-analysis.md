@@ -149,7 +149,8 @@ Não iniciado, por decisão ("Não implementar já o Experience Studio"). Os qua
 | Funcionalidade | Estado | Onde / o que falta |
 |---|---|---|
 | Kiko como módulo ativável | ⏳ 🔒 | É um produto à parte (repo Agent) e partilha o Ollama. Para o integrar é preciso definir o contrato (API local ou partilha de base de dados): uma decisão de arquitetura |
-| WordPress: ligação, Application Passwords, REST, importação, publicação, categorias, tags, imagens, agendamento, sincronização, webhooks | ⏳ | **Candidato forte para a fase 07.** Pode ser feito sem plugin, pela REST API, com credenciais guardadas no Keychain. Precisa de um site de teste |
+| WordPress: ligação, Application Passwords, REST, publicação, agendamento | ✅ | Doc 60. Sem plugin, pela REST API do core; a Application Password fica cifrada na base de dados, como as outras integrações |
+| WordPress: importação, categorias, tags, imagens, sincronização, webhooks | ⏳ | Próxima fase da integração (doc 60, limitações) |
 | Workflows, aprovação, publicação | 🟡 | **Novo:** fluxo de aprovação. Falta definir workflows à medida |
 | Filas, histórico de execuções, registo de erros | ✅ | Jobs com passos, estado, erros normalizados e histórico. Os erros aparecem no Insights |
 | Tarefas agendadas, encadeamento, lotes, notificações | ⏳ | Precisam de um agendador no worker |

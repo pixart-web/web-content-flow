@@ -33,4 +33,23 @@ describe("claimRevisionAfterEdit", () => {
       ),
     ).toEqual([]);
   });
+
+  it("does not read organic reach or traffic as a product claim", () => {
+    expect(
+      unsupportedClaimHits(
+        {
+          desiredAction: "Aumentar o alcance orgânico através de vídeo.",
+          goal: "Grow organic reach and organic traffic.",
+          note: "Crescimento orgânico e tráfego orgânico.",
+        },
+        {},
+      ),
+    ).toEqual([]);
+    expect(
+      unsupportedClaimHits(
+        { body: "Algodão orgânico. Organic cotton laces." },
+        {},
+      ),
+    ).toEqual(["organic", "orgânico"]);
+  });
 });

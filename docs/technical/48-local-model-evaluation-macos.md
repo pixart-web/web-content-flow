@@ -133,6 +133,28 @@ Same suite 1.6.0, 9 cases × 5 samples, prompt 1.2.0, `native_schema`, thinking 
 - **Catalog:** unchanged. None of the four is added, not even as `rejected`, because the app never offered them.
 - **What is left for Essential (16 GB Macs) is route 3:** `gemma4:12b-it-qat` with a smaller context (`AI_OLLAMA_NUM_CTX`, this PR), measured on a real 16 GB Mac (doc 56 phase B). Until then Essential keeps the mock, a private server or the `not_recommended` `qwen3.5:4b`.
 
+### Round 7 — `gemma4` with a smaller context (LF-19 route 3, doc 56), 2026-12-08
+
+Same suite 1.6.0, 9 cases × 5 samples, `native_schema`, thinking off, Apple M4 / 32 GB, context set per request with `AI_OLLAMA_NUM_CTX` (#82). The Ollama service is unchanged (shared with KIKO; its default here is 32k, with `OLLAMA_KV_CACHE_TYPE=q8_0` and flash attention). Reports are in `eval-reports/lf19-route3/` on the evaluation Mac (that folder is not committed).
+
+| Context | Language | First-pass valid | Invented-attribute flags | Prohibited words | Result |
+|---|---|---|---|---|---|
+| 8k | en | Reel script **0%** (20% after repair); the rest 100% | 0 | 1 (*magic*) | FAIL |
+| 8k | pt-PT | Reel script **0%** (60% after repair); the rest 100% | 7 in 4 cases | 0 | FAIL |
+| 16k | en | **100% in every case** | **0** | 0 | **PASS** |
+| 16k | pt-PT | 100% in every case | **7 in 3 cases** (*duradouro*, *feito para durar*, *durabilidade*, *long-lasting*) | 0 | FAIL |
+| 32k (reference) | pt-PT | 100% in every case | **3 in 1 case** (*duradouro*, product description) | 0 | FAIL (Q7) |
+
+Flag counts exclude *orgânico* in "alcance orgânico" (organic reach, a calendar goal), which the detector wrongly read as a product claim. This PR fixes the detector.
+
+- **8k is not viable.** The reel script (the largest output, ≈ 8.8k tokens with the prompt) no longer fits, and fails structurally in both languages.
+- **16k is the smallest usable context.** In English it matches the reference exactly (every case valid, no flags). The p50 was 19–109 s per case, the same as at 32k.
+- **In pt-PT, 16k is worse than the reference.** It had 7 flags in 3 cases against 3 in 1 case, plus one English sentence in a pt-PT home page.
+- **The reference itself fails Q7 in pt-PT.** `gemma4` writes "conforto duradouro" without support in every context. It also uses Brazilian forms in every context (*usuários*, *engajamento*, *time*), which the suite does not score. This is a pt-PT quality gap of the model that the Pro profile already uses, not only an Essential question.
+- **Memory could not be judged on this Mac.** With 16k, the `llama-server` RSS peaked at about 14 GB, against 7.8–10 GB at 8k. On a 32 GB Mac, macOS lets the cache grow, so this says nothing about pressure on 16 GB. `ollama ps` still under-reports `gemma4` (752 MB at 32k). M1–M5 and L1–L4 need the real 16 GB Mac (doc 56 phase B).
+- **Run hygiene.** The first two 16k pt-PT runs are invalid. The Mac went into idle sleep at 00:37 and stayed in maintenance dark-wake cycles, so every request timed out at about 192 s. Unattended runs need `caffeinate -is` started while the Mac is awake, on AC power. Those two reports stay in the folder, marked in `progress.log`.
+- **Decision:** route 3 does not pass as it stands. Essential stays without a recommended local model. If the owner wants to continue, the next step is phase B at 16k on a 16 GB Mac, together with a pt-PT prompt fix for durability claims and Brazilian forms. That fix would also benefit Pro.
+
 ## Findings
 
 1. **`qwen3.5` cannot use Ollama's structured output** on this Ollama version: both a JSON Schema and `"json"` return `structured output is unavailable`. It works only in `prompted` mode (schema in the instructions, zod validation). `gemma4` accepts `format` with the JSON Schema, so the runtime enforces the structure.

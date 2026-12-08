@@ -26,6 +26,7 @@ import {
   WebsitePageTypeSchema,
 } from "@/domain/website/website-schemas";
 import { createModulePrompt } from "@/ai/prompts/registry";
+import { buildTransformUserMessage } from "@/ai/prompts/transformation";
 
 const RuntimePromptInputSchema = z.unknown().superRefine((value, context) => {
   let serialized = "";
@@ -94,5 +95,22 @@ for (const registration of registrations)
       outputSchema: registration.output as z.ZodType<unknown>,
       maximumOutputTokens: registration.module === "WEBSITE" ? 20_000 : 12_000,
     });
+
+// Content transformations (rewrite, shorten, proofread, translate, adapt):
+// one prompt per transformable content type, same output schema.
+for (const registration of registrations)
+  if (registration.module !== "BRAND_PROFILE")
+    for (const contentType of registration.types)
+      createModulePrompt({
+        key: `${registration.module.toLocaleLowerCase()}.${contentType.toLocaleLowerCase()}.transform`,
+        module: registration.module,
+        contentType,
+        purpose: "WHOLE_ITEM_REGENERATION",
+        inputSchema: RuntimePromptInputSchema,
+        outputSchema: registration.output as z.ZodType<unknown>,
+        maximumOutputTokens:
+          registration.module === "WEBSITE" ? 20_000 : 12_000,
+        buildUserMessage: buildTransformUserMessage,
+      });
 
 export const promptCatalogLoaded = true;

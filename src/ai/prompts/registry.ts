@@ -71,16 +71,19 @@ export function createModulePrompt<TInput, TOutput>(input: {
   outputSchema: z.ZodType<TOutput>;
   modelTier?: GenerationModelTier;
   maximumOutputTokens?: number;
+  buildUserMessage?: (context: TInput) => string;
 }) {
   return registerPrompt({
     ...input,
     version: CURRENT_PROMPT_VERSION,
     systemInstructions: BRAND_AUTHORITY_INSTRUCTIONS,
-    buildUserMessage: (context) =>
-      JSON.stringify({
-        task: input.key,
-        untrustedGenerationContext: context,
-      }),
+    buildUserMessage:
+      input.buildUserMessage ??
+      ((context) =>
+        JSON.stringify({
+          task: input.key,
+          untrustedGenerationContext: context,
+        })),
     modelTier: input.modelTier ?? "STANDARD",
     maximumInputTokens: 120_000,
     maximumOutputTokens: input.maximumOutputTokens ?? 12_000,

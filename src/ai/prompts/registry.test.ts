@@ -33,3 +33,39 @@ describe("prompt registry", () => {
     );
   });
 });
+
+describe("transformation prompts", () => {
+  it("registers one transform prompt per content type, not for the brand profile", async () => {
+    const { getPrompt } = await import("./registry");
+    await loadPromptCatalog();
+    expect(
+      getPrompt("social.social_post.transform", CURRENT_PROMPT_VERSION),
+    ).not.toBeNull();
+    expect(
+      getPrompt("website.home.transform", CURRENT_PROMPT_VERSION)?.purpose,
+    ).toBe("WHOLE_ITEM_REGENERATION");
+    expect(
+      getPrompt(
+        "brand_profile.brand_profile.transform",
+        CURRENT_PROMPT_VERSION,
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps the application's instructions apart from untrusted context", async () => {
+    const { getPrompt } = await import("./registry");
+    await loadPromptCatalog();
+    const prompt = getPrompt("ads.meta_ad.transform", CURRENT_PROMPT_VERSION)!;
+    const message = JSON.parse(
+      prompt.buildUserMessage({
+        transformation: { kind: "SHORTEN", instructions: "Shorten it." },
+        currentSnapshot: { title: "Ad" },
+      }),
+    );
+    expect(message).toEqual({
+      task: "content.transform.shorten",
+      transformationInstructions: "Shorten it.",
+      untrustedGenerationContext: { currentSnapshot: { title: "Ad" } },
+    });
+  });
+});

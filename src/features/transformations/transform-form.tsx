@@ -66,11 +66,14 @@ export function TransformForm({
         </span>
       </div>
       {kind === "TRANSLATE" ? (
-        <label className="text-sm font-semibold">
-          Language
+        <div>
+          <label className="text-sm font-semibold" htmlFor="transform-language">
+            Language
+          </label>
           <select
             className={`${field} mt-1`}
             defaultValue="pt-PT"
+            id="transform-language"
             name="targetLanguage"
           >
             {TRANSFORMATION_LANGUAGES.map((language) => (
@@ -79,7 +82,7 @@ export function TransformForm({
               </option>
             ))}
           </select>
-        </label>
+        </div>
       ) : kind === "ADAPT_MARKET" ? (
         <label className="text-sm font-semibold">
           Market

@@ -12,6 +12,7 @@ import {
   type CalendarSnapshot,
 } from "@/domain/calendar/calendar-schemas";
 import { BrandProfileSchema } from "@/domain/brand-profile/brand-profile-schema";
+import { keyDatesBetween } from "@/domain/calendar/key-dates";
 import { ContentProvenanceSchema } from "@/domain/content/content-schemas";
 import { generateProductionSnapshot } from "@/server/ai/generation-executor";
 
@@ -89,6 +90,11 @@ function planWeek(input: {
   const { settings } = input;
   const excluded = new Set(settings.constraints?.excludedDates ?? []);
   const days = Math.max(1, diffDays(input.startDate, input.endDate) + 1);
+  const keyDates = settings.keyDatesCountry
+    ? keyDatesBetween(settings.keyDatesCountry, input.startDate, input.endDate)
+    : [];
+  const keyDateNames = (date: string) =>
+    keyDates.filter((entry) => entry.date === date).map((entry) => entry.name);
   const entries: CalendarEntry[] = [];
   for (let index = 0; index < settings.cadence.weeklyTarget; index += 1) {
     let offset = Math.floor((index * days) / settings.cadence.weeklyTarget);
@@ -142,9 +148,15 @@ function planWeek(input: {
       title: selected
         ? selected.sourceTitleSnapshot
         : `${contentModule.replaceAll("_", " ")} plan for ${scheduledDate}`,
-      summary: selected
-        ? "Plan the linked content in the selected editorial context."
-        : "Planned placeholder. Create or link content before external use.",
+      summary: `${
+        selected
+          ? "Plan the linked content in the selected editorial context."
+          : "Planned placeholder. Create or link content before external use."
+      }${
+        keyDateNames(scheduledDate).length
+          ? ` Key date: ${keyDateNames(scheduledDate).join(", ")}.`
+          : ""
+      }`,
       ...(campaign
         ? { campaignId: campaign.id, campaignName: campaign.name }
         : {}),
@@ -758,6 +770,20 @@ export async function handleCalendarJob(prisma: PrismaClient, job: Job) {
           },
           settings: request.settings,
           sourceVersions: request.sources,
+          ...(() => {
+            const parsed = CalendarGenerationRequestSchema.safeParse(
+              request.settings,
+            );
+            return parsed.success && parsed.data.keyDatesCountry
+              ? {
+                  keyDates: keyDatesBetween(
+                    parsed.data.keyDatesCountry,
+                    request.startDate,
+                    request.endDate,
+                  ),
+                }
+              : {};
+          })(),
         },
         promptKey: "calendar.editorial_calendar.generation",
         promptVersion: CURRENT_PROMPT_VERSION,

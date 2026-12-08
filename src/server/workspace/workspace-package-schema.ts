@@ -219,6 +219,33 @@ const KnowledgeDocumentRecordSchema = z.strictObject({
   chunks: z.array(KnowledgeChunkRecordSchema).max(20_000),
 });
 
+// Files of the project (doc 57, backup with assets). Bytes travel inline as
+// base64; each file keeps the 25 MB asset limit.
+const AssetRecordSchema = z.strictObject({
+  kind: shortText,
+  role: shortText.nullable(),
+  name: shortText,
+  fileName: shortText,
+  mimeType: shortText,
+  byteSize: nonNegative,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  extension: z.string().regex(/^[a-z0-9]{1,8}$/),
+  altText: z.string().max(1_000).nullable(),
+  tags: json.nullable(),
+  data: z.base64().max(35_000_000),
+  createdAt: date,
+  updatedAt: date,
+});
+
+const MemoryRecordSchema = z.strictObject({
+  kind: shortText,
+  text: z.string().max(20_000),
+  source: shortText,
+  pinned: z.boolean(),
+  createdAt: date,
+  updatedAt: date,
+});
+
 export const ProjectRecordSchema = z.strictObject({
   id,
   name: shortText,
@@ -236,6 +263,9 @@ export const ProjectRecordSchema = z.strictObject({
   contentItems: z.array(ContentItemRecordSchema).max(100_000),
   usage: z.array(UsageRecordSchema).max(500_000),
   knowledgeDocuments: z.array(KnowledgeDocumentRecordSchema).max(10_000),
+  // Optional so packages written before assets and memories still import.
+  assets: z.array(AssetRecordSchema).max(10_000).optional(),
+  memories: z.array(MemoryRecordSchema).max(10_000).optional(),
 });
 
 export const WorkspacePackageSchema = z.strictObject({

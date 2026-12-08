@@ -90,7 +90,13 @@ export default async function ProjectLayout({
     ...(websiteAvailable || copyAvailable
       ? ([["SEO", `/app/projects/${projectId}/seo`]] as const)
       : []),
+    ...(websiteAvailable
+      ? ([["Sitemap", `/app/projects/${projectId}/sitemap`]] as const)
+      : []),
     ["Library", `/app/projects/${projectId}/library`],
+    ["Assets", `/app/projects/${projectId}/assets`],
+    ["Memory", `/app/projects/${projectId}/memory`],
+    ["Workflow", `/app/projects/${projectId}/workflow`],
     ["Knowledge", `/app/projects/${projectId}/knowledge`],
     ["Export", `/app/projects/${projectId}/export`],
   ] as const;

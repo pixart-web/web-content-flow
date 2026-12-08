@@ -1,8 +1,11 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { resolvePlanPolicy } from "@/server/plans/plan-policy";
+import { mediaPath } from "@/server/video/media-store";
 import {
   TERMINAL_JOB_STATUSES,
   WORKSPACE_PACKAGE_FORMAT,
@@ -31,6 +34,8 @@ export type WorkspaceImportSummary = {
   brandProfileVersions: number;
   knowledgeDocuments: number;
   jobs: number;
+  assets: number;
+  memories: number;
 };
 
 export type WorkspaceImportResult =
@@ -90,8 +95,23 @@ export async function exportWorkspace(
         orderBy: { createdAt: "asc" },
         include: { chunks: { orderBy: { ordinal: "asc" } } },
       },
+      assets: { orderBy: { createdAt: "asc" } },
+      memories: { orderBy: { createdAt: "asc" } },
     },
   });
+
+  // File bytes live on disk; a file that went missing is left out rather
+  // than failing the whole backup.
+  const assetData = new Map<string, string>();
+  for (const project of projects)
+    for (const asset of project.assets) {
+      try {
+        const bytes = await readFile(mediaPath(asset.storagePath));
+        assetData.set(asset.id, bytes.toString("base64"));
+      } catch {
+        // skipped
+      }
+    }
 
   const records: ProjectRecord[] = projects.map((project) => ({
     id: project.id,
@@ -264,6 +284,37 @@ export async function exportWorkspace(
         embeddingDims: chunk.embeddingDims,
         createdAt: iso(chunk.createdAt),
       })),
+    })),
+    assets: project.assets.flatMap((asset) => {
+      const data = assetData.get(asset.id);
+      if (!data) return [];
+      const extension =
+        /\.([a-z0-9]{1,8})$/.exec(asset.storagePath)?.[1] ?? "bin";
+      return [
+        {
+          kind: asset.kind,
+          role: asset.role,
+          name: asset.name,
+          fileName: asset.fileName,
+          mimeType: asset.mimeType,
+          byteSize: asset.byteSize,
+          sha256: asset.sha256,
+          extension,
+          altText: asset.altText,
+          tags: asset.tags ?? null,
+          data,
+          createdAt: iso(asset.createdAt),
+          updatedAt: iso(asset.updatedAt),
+        },
+      ];
+    }),
+    memories: project.memories.map((memory) => ({
+      kind: memory.kind,
+      text: memory.text,
+      source: memory.source,
+      pinned: memory.pinned,
+      createdAt: iso(memory.createdAt),
+      updatedAt: iso(memory.updatedAt),
     })),
   }));
 
@@ -462,8 +513,12 @@ export async function importWorkspace(
     brandProfileVersions: 0,
     knowledgeDocuments: 0,
     jobs: 0,
+    assets: 0,
+    memories: 0,
   };
   const projectIds: string[] = [];
+  // Files written for this import, removed again if the transaction fails.
+  const writtenFiles: string[] = [];
 
   try {
     await prisma.$transaction(
@@ -751,6 +806,51 @@ export async function importWorkspace(
               });
             summary.knowledgeDocuments += 1;
           }
+          for (const asset of project.assets ?? []) {
+            const bytes = Buffer.from(asset.data, "base64");
+            if (sha256Hex(bytes) !== asset.sha256)
+              throw new Error("Asset bytes do not match their checksum.");
+            const storagePath = `assets/${projectId}/${asset.sha256}.${asset.extension}`;
+            const target = mediaPath(storagePath);
+            await mkdir(dirname(target), { recursive: true });
+            await writeFile(target, bytes);
+            writtenFiles.push(target);
+            await tx.asset.create({
+              data: {
+                projectId,
+                kind: asset.kind,
+                role: asset.role,
+                name: asset.name,
+                fileName: asset.fileName,
+                mimeType: asset.mimeType,
+                byteSize: bytes.byteLength,
+                sha256: asset.sha256,
+                storagePath,
+                altText: asset.altText,
+                tags:
+                  asset.tags === null
+                    ? Prisma.DbNull
+                    : (asset.tags as Prisma.InputJsonValue),
+                createdAt: new Date(asset.createdAt),
+                updatedAt: new Date(asset.updatedAt),
+              },
+            });
+            summary.assets += 1;
+          }
+          if (project.memories?.length) {
+            await tx.projectMemory.createMany({
+              data: project.memories.map((memory) => ({
+                projectId,
+                kind: memory.kind,
+                text: memory.text,
+                source: memory.source,
+                pinned: memory.pinned,
+                createdAt: new Date(memory.createdAt),
+                updatedAt: new Date(memory.updatedAt),
+              })),
+            });
+            summary.memories += project.memories.length;
+          }
           projectIds.push(projectId);
           summary.projects += 1;
         }
@@ -758,6 +858,7 @@ export async function importWorkspace(
       { timeout: 300_000, maxWait: 30_000 },
     );
   } catch {
+    await Promise.all(writtenFiles.map((file) => rm(file, { force: true })));
     // A constraint the schema cannot see (for example two versions claiming
     // the same job). The transaction rolled back: nothing was imported.
     return { ok: false, code: "INVALID", message: invalidMessage() };
@@ -781,4 +882,8 @@ function orderJobs<T extends { id: string; parentJobId: string | null }>(
   };
   for (const job of jobs) place(job, 0);
   return ordered;
+}
+
+function sha256Hex(bytes: Uint8Array) {
+  return createHash("sha256").update(bytes).digest("hex");
 }

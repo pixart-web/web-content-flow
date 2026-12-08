@@ -18,7 +18,7 @@ import {
 // Route handlers for the workspace package (doc 52, LF-12).
 
 /** Largest upload the import route reads (compressed package). */
-export const WORKSPACE_PACKAGE_MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
+export const WORKSPACE_PACKAGE_MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
 const unavailable = () =>
   NextResponse.json({ error: "Unavailable" }, { status: 404 });
@@ -85,13 +85,13 @@ export async function handleWorkspaceImport(request: Request) {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > WORKSPACE_PACKAGE_MAX_UPLOAD_BYTES)
     return NextResponse.json(
-      { error: "This package is larger than 64 MB." },
+      { error: "This package is larger than 256 MB." },
       { status: 413 },
     );
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.byteLength > WORKSPACE_PACKAGE_MAX_UPLOAD_BYTES)
     return NextResponse.json(
-      { error: "This package is larger than 64 MB." },
+      { error: "This package is larger than 256 MB." },
       { status: 413 },
     );
   const result = await importWorkspace(getPrisma(), {

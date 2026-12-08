@@ -2,6 +2,9 @@ import Link from "next/link";
 
 import { WorkflowPanel } from "@/features/workflow/workflow-panel";
 import { TransformSection } from "@/features/transformations/transform-section";
+import { SocialPreview } from "@/features/social/social-preview";
+import { ItemExtras } from "@/features/content/item-extras";
+import { WordPressSection } from "@/features/wordpress/wordpress-section";
 import { notFound } from "next/navigation";
 
 import { FoundationCopySnapshotSchema } from "@/domain/content/content-schemas";
@@ -131,6 +134,16 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+        />
         <CalendarItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -220,6 +233,16 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+        />
         <VideoItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -298,6 +321,16 @@ export default async function ContentItemPage({
           projectId={projectId}
           userId={user.id}
         />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+        />
         <AdsItemEditor
           currentVersionId={item.currentVersion.id}
           itemId={item.id}
@@ -335,6 +368,10 @@ export default async function ContentItemPage({
     )
       notFound();
     const versions = await repository.listOwnedVersions(user.id, item.id);
+    const socialBrand = await getPrisma().project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { brandName: true },
+    });
     return (
       <div className="space-y-6">
         <nav aria-label="Breadcrumb" className="text-secondary text-sm">
@@ -377,6 +414,20 @@ export default async function ContentItemPage({
           path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           projectId={projectId}
           userId={user.id}
+        />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
+        />
+        <SocialPreview
+          brandName={socialBrand.brandName}
+          snapshot={socialSnapshot.data}
         />
         <SocialItemEditor
           currentVersionId={item.currentVersion.id}
@@ -442,6 +493,16 @@ export default async function ContentItemPage({
           path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           projectId={projectId}
           userId={user.id}
+        />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
         />
         <WebsitePageEditor
           projectId={projectId}
@@ -517,6 +578,16 @@ export default async function ContentItemPage({
           path={`/app/projects/${projectId}/content/${module}/${itemId}`}
           projectId={projectId}
           userId={user.id}
+        />
+        <WordPressSection
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          userId={user.id}
+        />
+        <ItemExtras
+          item={item}
+          path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+          projectId={projectId}
         />
         <CopyItemEditor
           currentVersionId={item.currentVersion.id}
@@ -594,6 +665,16 @@ export default async function ContentItemPage({
         path={`/app/projects/${projectId}/content/${module}/${itemId}`}
         projectId={projectId}
         userId={user.id}
+      />
+      <WordPressSection
+        item={item}
+        path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+        userId={user.id}
+      />
+      <ItemExtras
+        item={item}
+        path={`/app/projects/${projectId}/content/${module}/${itemId}`}
+        projectId={projectId}
       />
       <ContentItemEditor
         currentVersionId={item.currentVersion.id}

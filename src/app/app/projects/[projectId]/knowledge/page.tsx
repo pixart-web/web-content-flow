@@ -4,10 +4,13 @@ import {
   deleteKnowledgeDocumentAction,
 } from "@/features/knowledge/knowledge-actions";
 import { KnowledgeForm } from "@/features/knowledge/knowledge-form";
+import { importWordPressAction } from "@/features/wordpress/wordpress-actions";
+import { WordPressImportForm } from "@/features/wordpress/wordpress-forms";
 import { getServerEnv } from "@/lib/env/server";
 import { requireProjectOwner } from "@/server/auth/authorization";
 import { getPrisma } from "@/server/db/prisma";
 import { listKnowledgeDocuments } from "@/server/knowledge/knowledge-service";
+import { getWordPressSettings } from "@/server/wordpress/wordpress-settings";
 
 // L6 (doc 53): the client's own documents for this project — catalogues,
 // price lists, FAQs, tone of voice. They stay on this computer and are only
@@ -18,8 +21,11 @@ export default async function ProjectKnowledgePage({
   params: Promise<{ projectId: string }>;
 }) {
   const { projectId } = await params;
-  const { project } = await requireProjectOwner(projectId);
-  const documents = await listKnowledgeDocuments(getPrisma(), projectId);
+  const { project, userId } = await requireProjectOwner(projectId);
+  const [documents, wordpress] = await Promise.all([
+    listKnowledgeDocuments(getPrisma(), projectId),
+    getWordPressSettings(getPrisma(), userId),
+  ]);
   const indexing = Boolean(getServerEnv().KNOWLEDGE_EMBEDDING_MODEL);
   return (
     <div className="max-w-4xl">
@@ -55,7 +61,14 @@ export default async function ProjectKnowledgePage({
       </header>
       <KnowledgeForm
         action={addKnowledgeDocumentAction.bind(null, projectId)}
+        extractUrl={`/api/projects/${projectId}/knowledge/extract`}
       />
+      {wordpress.configured && wordpress.siteUrl ? (
+        <WordPressImportForm
+          action={importWordPressAction.bind(null, projectId)}
+          siteUrl={wordpress.siteUrl}
+        />
+      ) : null}
       <section className="mt-8">
         <h2 className="font-display text-xl font-semibold">Documents</h2>
         {documents.length === 0 ? (

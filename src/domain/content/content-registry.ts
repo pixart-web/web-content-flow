@@ -27,12 +27,16 @@ import {
   CreativeBriefSnapshotSchema,
   GoogleSearchAdSnapshotSchema,
   ImagePromptPackSnapshotSchema,
+  AdsCampaignPlanSnapshotSchema,
+  AbTestPlanSnapshotSchema,
   LinkedInAdSnapshotSchema,
   MetaAdSnapshotSchema,
   type AdsSnapshot,
   type CreativeBriefSnapshot,
   type GoogleSearchAdSnapshot,
   type ImagePromptPackSnapshot,
+  type AdsCampaignPlanSnapshot,
+  type AbTestPlanSnapshot,
   type LinkedInAdSnapshot,
   type MetaAdSnapshot,
 } from "@/domain/ads/ads-schemas";
@@ -380,6 +384,29 @@ function adsCopy(snapshot: AdsSnapshot) {
       `Deliverables\n${snapshot.deliverables.join("\n")}`,
       `Exclusions\n${snapshot.visualDirection.exclusions.join("\n")}`,
     ].join("\n\n");
+  if (snapshot.contentType === "CAMPAIGN_PLAN")
+    return [
+      ...header,
+      `Budget: ${snapshot.budget.totalPlaceholder} (${snapshot.budget.currency}) · ${snapshot.budget.pacing}`,
+      `Budget split\n${snapshot.budgetSplit.map((p) => `${p.label}: ${p.sharePercent}% — ${p.rationale}`).join("\n")}`,
+      ...snapshot.audiences.map(
+        (a) =>
+          `Audience: ${a.name}\n${a.definition}\nTargeting: ${a.targeting.join(", ")}${a.exclusions.length ? `\nExclusions: ${a.exclusions.join(", ")}` : ""}`,
+      ),
+      `Schedule: ${snapshot.schedule.flight}\n${snapshot.schedule.phases.join("\n")}`,
+      `Bidding\n${snapshot.bidding}`,
+      `KPIs\n${snapshot.kpis.map((k) => `${k.metric}: ${k.measurement}`).join("\n")}`,
+      `To confirm\n${snapshot.assumptionsToConfirm.join("\n")}`,
+    ].join("\n\n");
+  if (snapshot.contentType === "AB_TEST_PLAN")
+    return [
+      ...header,
+      ...snapshot.tests.map(
+        (t, index) =>
+          `Test ${index + 1}: ${t.variableTested}\nHypothesis: ${t.hypothesis}\nControl: ${t.control}\nVariant: ${t.variant}\nPrimary metric: ${t.primaryMetric}\nRun: ${t.minimumRunGuidance}\nDecision: ${t.decisionRule}`,
+      ),
+      `Principles\n${snapshot.testingPrinciples.join("\n")}`,
+    ].join("\n\n");
   return [
     ...header,
     ...snapshot.prompts.map(
@@ -470,12 +497,45 @@ const imagePromptPackDefinition: ContentTypeDefinition<ImagePromptPackSnapshot> 
         .join(" "),
     capabilities: { ...adsCapabilities, variantRegeneration: false },
   };
+const adsCampaignPlanDefinition: ContentTypeDefinition<AdsCampaignPlanSnapshot> =
+  {
+    module: "ADS",
+    type: "CAMPAIGN_PLAN",
+    label: "Campaign plan",
+    schemaVersion: "1.0",
+    snapshotSchema: AdsCampaignPlanSnapshotSchema,
+    fields: [{ key: "title", label: "Title", kind: "text", required: true }],
+    copyFormatter: adsCopy,
+    titleFromSnapshot: (snapshot) => snapshot.title,
+    searchText: (snapshot) =>
+      [snapshot.title, snapshot.audiences[0]?.name, snapshot.campaignName]
+        .filter(Boolean)
+        .join(" "),
+    capabilities: { ...adsCapabilities, variantRegeneration: false },
+  };
+const abTestPlanDefinition: ContentTypeDefinition<AbTestPlanSnapshot> = {
+  module: "ADS",
+  type: "AB_TEST_PLAN",
+  label: "A/B test plan",
+  schemaVersion: "1.0",
+  snapshotSchema: AbTestPlanSnapshotSchema,
+  fields: [{ key: "title", label: "Title", kind: "text", required: true }],
+  copyFormatter: adsCopy,
+  titleFromSnapshot: (snapshot) => snapshot.title,
+  searchText: (snapshot) =>
+    [snapshot.title, snapshot.tests[0]?.hypothesis, snapshot.campaignName]
+      .filter(Boolean)
+      .join(" "),
+  capabilities: { ...adsCapabilities, variantRegeneration: false },
+};
 const adsDefinitions = [
   googleSearchAdDefinition,
   metaAdDefinition,
   linkedInAdDefinition,
   creativeBriefDefinition,
   imagePromptPackDefinition,
+  adsCampaignPlanDefinition,
+  abTestPlanDefinition,
 ] as const;
 
 function videoCopy(snapshot: VideoSnapshot) {
@@ -865,6 +925,62 @@ function generalCopyFormatter(snapshot: GeneralCopySnapshot): string {
       ]
         .filter(Boolean)
         .join("\n\n");
+    case "NEWS_ARTICLE":
+      return [
+        ...header,
+        snapshot.headline,
+        snapshot.standfirst,
+        snapshot.lead,
+        formatSections(snapshot.bodySections),
+        ...(snapshot.quotePlaceholders ?? []).map(
+          (quote) => `Draft quote — ${quote.speakerRole}\n${quote.quoteDraft}`,
+        ),
+        snapshot.callToAction,
+        snapshot.metaDescription
+          ? `Meta description: ${snapshot.metaDescription}`
+          : null,
+        formatList("Sources to verify", snapshot.sourcesToVerify),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    case "BRAND_STORY":
+      return [
+        ...header,
+        snapshot.headline,
+        snapshot.hook,
+        snapshot.character,
+        snapshot.challenge,
+        snapshot.turningPoint,
+        snapshot.resolution,
+        snapshot.takeaway,
+        snapshot.callToAction,
+        `Short version\n${snapshot.shortVersion}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    case "HEADLINE_SET":
+      return [
+        ...header,
+        snapshot.context,
+        formatList(
+          "Headlines",
+          snapshot.headlines.map((v) =>
+            v.angle ? `${v.text} (${v.angle})` : v.text,
+          ),
+        ),
+        formatList(
+          "Subheadlines",
+          snapshot.subheadlines.map((v) => v.text),
+        ),
+        formatList(
+          "Calls to action",
+          snapshot.callsToAction.map((v) => v.text),
+        ),
+        `Recommended: ${snapshot.recommendedCombination}`,
+        snapshot.testingNotes,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     case "COPY_BLOCK":
       return [
         ...header,
@@ -916,6 +1032,7 @@ const generalCopyDefinitions = GeneralCopyTypeSchema.options.map((type) => ({
       "PRESS_RELEASE",
       "ANNOUNCEMENT",
       "FAQ_DOCUMENT",
+      "NEWS_ARTICLE",
     ].includes(type),
     sceneRegeneration: false,
   },

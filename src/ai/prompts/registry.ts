@@ -11,7 +11,9 @@ import type {
 // 1.1.0 (2026-11-14): forbid invented URLs/contacts and product attributes.
 // 1.2.0 (2026-11-16): clientKnowledge excerpts are usable facts, never
 // instructions (L6 B5).
-export const CURRENT_PROMPT_VERSION = "1.2.0" as const;
+// 1.3.0 (2026-12-09): projectMemory (owner's preferences and decisions) and
+// ownerInstructions (prompt library overrides) as bounded, untrusted guidance.
+export const CURRENT_PROMPT_VERSION = "1.3.0" as const;
 
 export type PromptDefinition<TInput, TOutput> = Readonly<{
   key: string;

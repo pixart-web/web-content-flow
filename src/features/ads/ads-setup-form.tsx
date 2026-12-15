@@ -45,6 +45,8 @@ const assetTypes: AdsContentType[] = [
   "LINKEDIN_AD",
   "CREATIVE_BRIEF",
   "IMAGE_PROMPT_PACK",
+  "CAMPAIGN_PLAN",
+  "AB_TEST_PLAN",
 ];
 const objectives: AdsGenerationRequest["campaignObjective"][] = [
   "AWARENESS",

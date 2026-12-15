@@ -595,3 +595,37 @@ Contexto comum: [Estado real do projeto](../audits/2026-11-13-handover-audit.md)
 - **Consequences:** Evaluation reports from this Mac are evidence for the macOS edition only. Customer Macs may have less memory, so evaluations include a smaller model to set the minimum supported specification. The Windows edition needs its own test machine before Windows evaluations. The web edition's model hardware (cloud, Hetzner/Nodera) remains open; a model becomes `active` for an edition only after passing evaluation on that edition's hardware (ADR-077).
 - **Out of scope here:** the desktop packaging technology (e.g. Tauri/Electron) is a separate, later decision.
 
+
+### ADR-080 — Contratos partilhados dos Studios: AssetRef e Job
+
+**Status:** Proposed (2026-12-15). A persistência depende da decisão D-2 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono).
+
+- **Context:** o plano de 40 fases (doc 61) põe vários Studios (Cinema, Website e, mais tarde, Design) a partilhar a biblioteca e a fila. Hoje o `Asset` não tem revisões. O texto e o vídeo usam duas tabelas de tarefas com ciclos de estado diferentes (`GenerationJob` e `VideoRender`).
+- **Decision:**
+  - **`AssetRef`:** os Studios referem ativos por `AssetRef(tenantId, assetId, revision, sha256)`, imutável. O acesso é verificado em cada leitura.
+  - **Documentos:** cada documento Studio tem um manifesto que fixa cada ID local numa revisão.
+  - **`Job`:** as tarefas criativas seguem o contrato `Job(tenantId, projectId, kind, inputRevision, idempotencyKey, status, outputs)`, com o ciclo QUEUED → RUNNING → SUCCEEDED | FAILED | CANCELLED. Só os resultados de SUCCEEDED se publicam.
+  - **`tenantId`:** é a conta dona (`User`). O `Client` continua a ser um agrupamento de projetos.
+  - **Tipos:** estão em `src/domain/studio-contracts/`.
+- **Consequences:**
+  - **Revisões de ativos:** a persistência exige uma migration aditiva, por exemplo uma tabela `AssetRevision` com a revisão 1 criada a partir de cada `Asset` existente, sem alterar dados.
+  - **Filas:** o `VideoRender` converge no contrato antes de a fase 04 fechar.
+- **Alternatives:**
+  - versionar o ficheiro dentro do próprio `Asset`, o que perde a imutabilidade;
+  - criar uma fila nova à parte, o que dá três ciclos de estado.
+- **Review trigger:** o primeiro Studio que precise de partilhar um ativo com outro, ou a fase 08 antiga (multiutilizador).
+
+### ADR-081 — Website Studio substitui o adiamento do Experience Studio
+
+**Status:** Proposed (2026-12-15). Aguarda a decisão D-1 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono).
+
+- **Context:** desde 2026-11-14 o Experience Studio estava "preparado na arquitetura, mas não implementado" (doc 49). O plano novo da PIXART põe o editor visual (WS-A3) e as experiências premium na etapa VI (fases 30 e 31).
+- **Decision:** o Website Studio (doc [63](63-website-studio-architecture.md)) é o sucessor do Experience Studio. A ordem é esta:
+  1. Esquema WS-A1, já feito, sem interface.
+  2. Persistência (D-2).
+  3. WS-A2.
+  4. Só depois o editor.
+
+  O módulo Website atual não muda.
+- **Consequences:** a regra "não implementar já o Experience Studio" mantém-se até o dono aceitar este ADR.
+- **Review trigger:** a aceitação da D-1.

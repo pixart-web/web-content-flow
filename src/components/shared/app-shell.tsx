@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  Bell,
+  Building2,
   ChevronRight,
+  Workflow,
   Cpu,
   FolderKanban,
   House,
@@ -33,6 +36,24 @@ function navigationItems(localMode: boolean) {
       href: "/app/projects",
       label: "Projects",
       icon: FolderKanban,
+      exact: false,
+    },
+    {
+      href: "/app/clients",
+      label: "Clients",
+      icon: Building2,
+      exact: false,
+    },
+    {
+      href: "/app/automation",
+      label: "Automation",
+      icon: Workflow,
+      exact: false,
+    },
+    {
+      href: "/app/notifications",
+      label: "Notifications",
+      icon: Bell,
       exact: false,
     },
     {
@@ -73,9 +94,11 @@ function ThemeToggle({ theme }: { theme: AppTheme }) {
 function Navigation({
   localMode,
   onNavigate,
+  unread = 0,
 }: {
   localMode: boolean;
   onNavigate?: () => void;
+  unread?: number;
 }) {
   const pathname = usePathname();
   return (
@@ -104,6 +127,12 @@ function Navigation({
               strokeWidth={1.8}
             />
             <span>{item.label}</span>
+            {item.href === "/app/notifications" && unread > 0 ? (
+              <span className="bg-action-primary text-inverse ml-1 rounded-full px-1.5 text-xs font-semibold">
+                {unread > 99 ? "99+" : unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : null}
             {active ? (
               <ChevronRight aria-hidden className="ml-auto size-4" />
             ) : null}
@@ -120,12 +149,14 @@ export function AppShell({
   localMode,
   theme,
   user,
+  unreadNotifications = 0,
 }: {
   children: React.ReactNode;
   commands: StudioCommand[];
   localMode: boolean;
   theme: AppTheme;
   user: { name: string | null; email: string };
+  unreadNotifications?: number;
 }) {
   const [open, setOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -170,7 +201,7 @@ export function AppShell({
           <span>Web Content Flow</span>
         </Link>
         <div className="app-sidebar-nav">
-          <Navigation localMode={localMode} />
+          <Navigation localMode={localMode} unread={unreadNotifications} />
         </div>
         <div className="app-account">
           <span className="app-avatar" aria-hidden>
@@ -263,7 +294,11 @@ export function AppShell({
               </button>
             </div>
             <div className="app-sidebar-nav mt-5">
-              <Navigation localMode={localMode} onNavigate={closeDrawer} />
+              <Navigation
+                localMode={localMode}
+                onNavigate={closeDrawer}
+                unread={unreadNotifications}
+              />
             </div>
             <div className="app-account mt-auto">
               <span className="app-avatar" aria-hidden>

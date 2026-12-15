@@ -2,13 +2,26 @@ import { ProjectCard } from "@/components/shared/project-card";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require-user";
 import { getPrisma } from "@/server/db/prisma";
-import { createProjectRepository } from "@/server/repositories/project-repository";
+import { groupByClient } from "@/domain/clients/clients";
 
 export default async function ProjectsPage() {
   const user = await requireUser("/app/projects");
-  const projects = await createProjectRepository(getPrisma()).listOwned(
-    user.id,
-  );
+  const projects = await getPrisma().project.findMany({
+    where: { userId: user.id },
+    select: {
+      id: true,
+      name: true,
+      brandName: true,
+      type: true,
+      status: true,
+      updatedAt: true,
+      client: { select: { id: true, name: true } },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+  });
+  const groups = groupByClient(projects);
+  const grouped = groups.some((group) => group.id !== null);
 
   return (
     <div>
@@ -28,9 +41,32 @@ export default async function ProjectsPage() {
         </Link>
       </header>
       {projects.length ? (
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+        <div className="mt-8 space-y-8">
+          {groups.map((group) => (
+            <section
+              aria-label={grouped ? group.name : "Projects"}
+              key={group.id ?? "none"}
+            >
+              {grouped ? (
+                <h2 className="font-display mb-3 text-lg font-semibold">
+                  {group.id ? (
+                    <Link
+                      className="hover:underline"
+                      href={`/app/clients/${group.id}`}
+                    >
+                      {group.name}
+                    </Link>
+                  ) : (
+                    group.name
+                  )}
+                </h2>
+              ) : null}
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {group.items.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       ) : (

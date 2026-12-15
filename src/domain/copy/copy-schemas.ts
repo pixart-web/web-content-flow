@@ -51,6 +51,9 @@ export const GeneralCopyTypeSchema = z.enum([
   "COMPANY_BIO",
   "EXECUTIVE_BIO",
   "COPY_BLOCK",
+  "NEWS_ARTICLE",
+  "BRAND_STORY",
+  "HEADLINE_SET",
 ]);
 export const CopyPurposeSchema = z.enum([
   "INFORM",
@@ -550,6 +553,83 @@ export const CopyBlockSnapshotSchema = base
   })
   .strict();
 
+const variationList = (itemMax: number) =>
+  z
+    .array(
+      z
+        .object({
+          id: stableId,
+          text: text(2, itemMax),
+          angle: text(1, 120).optional(),
+        })
+        .strict(),
+    )
+    .min(3)
+    .max(10)
+    .superRefine((values, context) => {
+      if (new Set(values.map(({ id }) => id)).size !== values.length)
+        context.addIssue({ code: "custom", message: "IDs must be unique." });
+      if (
+        new Set(values.map(({ text }) => text.toLocaleLowerCase())).size !==
+        values.length
+      )
+        context.addIssue({
+          code: "custom",
+          message: "Variations must be different.",
+        });
+    });
+export const NewsArticleSnapshotSchema = base
+  .extend({
+    contentType: z.literal("NEWS_ARTICLE"),
+    headline: text(2, 300),
+    standfirst: text(2, 600),
+    lead: text(2, 1500),
+    bodySections: orderedArray(section, 1, 10),
+    quotePlaceholders: z
+      .array(
+        z
+          .object({
+            id: stableId,
+            speakerRole: text(2, 200),
+            quoteDraft: text(2, 1000),
+          })
+          .strict(),
+      )
+      .max(5)
+      .optional(),
+    sourcesToVerify: list(0, 12),
+    callToAction: text(2, 240).optional(),
+    metaDescription: text(2, 320).optional(),
+    notes: text(1, 1500).optional(),
+  })
+  .strict();
+export const BrandStorySnapshotSchema = base
+  .extend({
+    contentType: z.literal("BRAND_STORY"),
+    headline: text(2, 300),
+    hook: text(2, 1000),
+    character: text(2, 1000),
+    challenge: text(2, 2000),
+    turningPoint: text(2, 2000),
+    resolution: text(2, 2000),
+    takeaway: text(2, 1000),
+    callToAction: text(2, 240).optional(),
+    shortVersion: text(2, 1200),
+    notes: text(1, 1500).optional(),
+  })
+  .strict();
+export const HeadlineSetSnapshotSchema = base
+  .extend({
+    contentType: z.literal("HEADLINE_SET"),
+    context: text(2, 1000),
+    headlines: variationList(200),
+    subheadlines: variationList(400),
+    callsToAction: variationList(80),
+    recommendedCombination: text(2, 800),
+    testingNotes: text(1, 1000).optional(),
+  })
+  .strict();
+
 export const GeneralCopySnapshotSchema = z.discriminatedUnion("contentType", [
   MarketingEmailSnapshotSchema,
   NewsletterSnapshotSchema,
@@ -566,6 +646,9 @@ export const GeneralCopySnapshotSchema = z.discriminatedUnion("contentType", [
   CompanyBioSnapshotSchema,
   ExecutiveBioSnapshotSchema,
   CopyBlockSnapshotSchema,
+  NewsArticleSnapshotSchema,
+  BrandStorySnapshotSchema,
+  HeadlineSetSnapshotSchema,
 ]);
 
 export function getGeneralCopySchema(type: GeneralCopyType) {
@@ -600,6 +683,12 @@ export function getGeneralCopySchema(type: GeneralCopyType) {
       return ExecutiveBioSnapshotSchema;
     case "COPY_BLOCK":
       return CopyBlockSnapshotSchema;
+    case "NEWS_ARTICLE":
+      return NewsArticleSnapshotSchema;
+    case "BRAND_STORY":
+      return BrandStorySnapshotSchema;
+    case "HEADLINE_SET":
+      return HeadlineSetSnapshotSchema;
   }
 }
 
@@ -611,6 +700,7 @@ export const SECTION_COPY_TYPES = new Set<GeneralCopyType>([
   "PRESS_RELEASE",
   "ANNOUNCEMENT",
   "FAQ_DOCUMENT",
+  "NEWS_ARTICLE",
 ]);
 export const COPY_FIELD_COMPATIBILITY: Readonly<
   Record<GeneralCopyType, readonly CopyFieldTarget[]>
@@ -657,6 +747,9 @@ export const COPY_FIELD_COMPATIBILITY: Readonly<
   COMPANY_BIO: ["BIO_SHORT", "BIO_LONG", "VALUE_PROPOSITION"],
   EXECUTIVE_BIO: ["BIO_SHORT", "BIO_LONG"],
   COPY_BLOCK: ["VALUE_PROPOSITION", "CALL_TO_ACTION"],
+  NEWS_ARTICLE: ["HEADLINE", "INTRODUCTION", "META_DESCRIPTION"],
+  BRAND_STORY: ["HEADLINE", "CALL_TO_ACTION"],
+  HEADLINE_SET: [],
 };
 
 export type GeneralCopyType = z.infer<typeof GeneralCopyTypeSchema>;

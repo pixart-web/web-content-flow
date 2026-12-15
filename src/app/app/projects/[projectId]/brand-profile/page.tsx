@@ -36,16 +36,44 @@ export default async function BrandProfilePage({
   const versions = await repository.listVersionsOwned(user.id, projectId);
 
   return (
-    <BrandProfileEditor
-      initialProfile={parsed.data}
-      projectId={projectId}
-      versions={versions.map((version) => ({
-        id: version.id,
-        versionNumber: version.versionNumber,
-        source: version.source,
-        createdAt: version.createdAt.toISOString(),
-        current: version.id === project.currentBrandProfileVersionId,
-      }))}
-    />
+    <>
+      <nav
+        aria-label="Brand guidelines"
+        className="border-default bg-surface rounded-card mb-4 flex flex-wrap items-center gap-3 border p-4 text-sm"
+      >
+        <span className="font-semibold">Brand guidelines</span>
+        <a
+          className="text-link underline underline-offset-2"
+          href={`/app/projects/${projectId}/brand-profile/guidelines`}
+          rel="noreferrer"
+          target="_blank"
+        >
+          Open printable document
+        </a>
+        <a
+          className="text-link underline underline-offset-2"
+          href={`/app/projects/${projectId}/brand-profile/guidelines?format=md`}
+        >
+          Download Markdown
+        </a>
+        <a
+          className="text-link underline underline-offset-2"
+          href={`/app/projects/${projectId}/assets`}
+        >
+          Logos, fonts and files
+        </a>
+      </nav>
+      <BrandProfileEditor
+        initialProfile={parsed.data}
+        projectId={projectId}
+        versions={versions.map((version) => ({
+          id: version.id,
+          versionNumber: version.versionNumber,
+          source: version.source,
+          createdAt: version.createdAt.toISOString(),
+          current: version.id === project.currentBrandProfileVersionId,
+        }))}
+      />
+    </>
   );
 }

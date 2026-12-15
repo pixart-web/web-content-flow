@@ -7,6 +7,8 @@ import {
   indexPendingKnowledge,
   knowledgeIndexerConfig,
 } from "../src/server/knowledge/indexer";
+import { runDueScheduledTasks } from "../src/server/automation/scheduler";
+import { pruneNotifications } from "../src/server/notifications/notification-service";
 import { processNextJob } from "../src/workers/generation-worker";
 
 const once = process.argv.includes("--once");
@@ -16,6 +18,25 @@ const prisma = createPrismaClient(databaseUrl);
 let shuttingDown = false;
 let heartbeat: ReturnType<typeof setInterval> | undefined;
 const workerId = `worker-${randomUUID()}`;
+let lastSchedulerTick = 0;
+let lastPrune = 0;
+
+// Scheduled tasks (automation) run when the worker is idle, at most every
+// 30 seconds; read notifications older than 90 days are pruned daily.
+async function schedulerTick() {
+  const now = Date.now();
+  if (now - lastSchedulerTick < 30_000) return 0;
+  lastSchedulerTick = now;
+  const ran = await runDueScheduledTasks(prisma).catch(() => {
+    console.error(JSON.stringify({ event: "scheduler.tick_failed" }));
+    return 0;
+  });
+  if (now - lastPrune > 86_400_000) {
+    lastPrune = now;
+    await pruneNotifications(prisma).catch(() => 0);
+  }
+  return ran;
+}
 
 async function recordHeartbeat(state: "running" | "draining") {
   const release = process.env.APP_RELEASE?.slice(0, 100) ?? null;
@@ -74,6 +95,7 @@ async function run() {
             console.error(JSON.stringify({ event: "knowledge.index_failed" }));
             return 0;
           })) > 0;
+      if (!processed && !shuttingDown) processed = (await schedulerTick()) > 0;
       if (once) break;
       await new Promise((resolve) =>
         setTimeout(resolve, processed ? 250 : 2_000),

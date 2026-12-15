@@ -44,6 +44,8 @@ export const AdsContentTypeSchema = z.enum([
   "LINKEDIN_AD",
   "CREATIVE_BRIEF",
   "IMAGE_PROMPT_PACK",
+  "CAMPAIGN_PLAN",
+  "AB_TEST_PLAN",
 ]);
 export const AdsMockScenarioSchema = z.enum([
   "success",
@@ -95,10 +97,34 @@ const compatibility: Record<
   z.infer<typeof AdsChannelSchema>,
   readonly z.infer<typeof AdsContentTypeSchema>[]
 > = {
-  GOOGLE_SEARCH: ["GOOGLE_SEARCH_AD", "CREATIVE_BRIEF", "IMAGE_PROMPT_PACK"],
-  META_FACEBOOK: ["META_AD", "CREATIVE_BRIEF", "IMAGE_PROMPT_PACK"],
-  META_INSTAGRAM: ["META_AD", "CREATIVE_BRIEF", "IMAGE_PROMPT_PACK"],
-  LINKEDIN: ["LINKEDIN_AD", "CREATIVE_BRIEF", "IMAGE_PROMPT_PACK"],
+  GOOGLE_SEARCH: [
+    "GOOGLE_SEARCH_AD",
+    "CREATIVE_BRIEF",
+    "IMAGE_PROMPT_PACK",
+    "CAMPAIGN_PLAN",
+    "AB_TEST_PLAN",
+  ],
+  META_FACEBOOK: [
+    "META_AD",
+    "CREATIVE_BRIEF",
+    "IMAGE_PROMPT_PACK",
+    "CAMPAIGN_PLAN",
+    "AB_TEST_PLAN",
+  ],
+  META_INSTAGRAM: [
+    "META_AD",
+    "CREATIVE_BRIEF",
+    "IMAGE_PROMPT_PACK",
+    "CAMPAIGN_PLAN",
+    "AB_TEST_PLAN",
+  ],
+  LINKEDIN: [
+    "LINKEDIN_AD",
+    "CREATIVE_BRIEF",
+    "IMAGE_PROMPT_PACK",
+    "CAMPAIGN_PLAN",
+    "AB_TEST_PLAN",
+  ],
 };
 
 export const AdsGenerationRequestSchema = z
@@ -107,7 +133,7 @@ export const AdsGenerationRequestSchema = z
     campaignName: PlainText(2, 100).optional(),
     campaignObjective: AdsCampaignObjectiveSchema,
     channels: z.array(AdsChannelSchema).min(1).max(4),
-    assetTypes: z.array(AdsContentTypeSchema).min(1).max(5),
+    assetTypes: z.array(AdsContentTypeSchema).min(1).max(7),
     offer: z
       .object({
         name: PlainText(2, 120),
@@ -312,13 +338,120 @@ export const ImagePromptPackSnapshotSchema = Base.extend({
   .strict()
   .superRefine((value, context) => uniqueIds(value.prompts, context));
 
+// Paid campaign plan: budget split, audiences and measurement. Budgets are
+// placeholders the owner confirms; no performance is predicted.
+export const AdsCampaignPlanSnapshotSchema = Base.extend({
+  contentType: z.literal("CAMPAIGN_PLAN"),
+  budget: z
+    .object({
+      totalPlaceholder: PlainText(1, 160),
+      currency: PlainText(1, 10),
+      pacing: PlainText(2, 300),
+    })
+    .strict(),
+  budgetSplit: z
+    .array(
+      z
+        .object({
+          id: VariantId,
+          label: PlainText(1, 80),
+          sharePercent: z.number().int().min(0).max(100),
+          rationale: PlainText(2, 400),
+        })
+        .strict(),
+    )
+    .min(1)
+    .max(6),
+  audiences: z
+    .array(
+      z
+        .object({
+          id: VariantId,
+          name: PlainText(1, 80),
+          definition: PlainText(2, 600),
+          targeting: UniqueTextArray(1, 10, 120),
+          exclusions: UniqueTextArray(0, 8, 120),
+        })
+        .strict(),
+    )
+    .min(1)
+    .max(5),
+  schedule: z
+    .object({
+      flight: PlainText(2, 200),
+      phases: UniqueTextArray(1, 6),
+    })
+    .strict(),
+  bidding: PlainText(2, 500),
+  kpis: z
+    .array(
+      z
+        .object({
+          id: VariantId,
+          metric: PlainText(1, 80),
+          measurement: PlainText(2, 300),
+        })
+        .strict(),
+    )
+    .min(1)
+    .max(8),
+  assumptionsToConfirm: UniqueTextArray(1, 10),
+})
+  .strict()
+  .superRefine((value, context) => {
+    uniqueIds(value.budgetSplit, context);
+    uniqueIds(value.audiences, context);
+    uniqueIds(value.kpis, context);
+    const total = value.budgetSplit.reduce(
+      (sum, part) => sum + part.sharePercent,
+      0,
+    );
+    if (total !== 100)
+      context.addIssue({
+        code: "custom",
+        path: ["budgetSplit"],
+        message: "The budget split must add up to 100%.",
+      });
+  });
+
+// A/B test plan: hypotheses with one variable each and a decision rule.
+export const AbTestPlanSnapshotSchema = Base.extend({
+  contentType: z.literal("AB_TEST_PLAN"),
+  tests: z
+    .array(
+      z
+        .object({
+          id: VariantId,
+          hypothesis: PlainText(10, 500),
+          variableTested: PlainText(1, 120),
+          control: PlainText(2, 500),
+          variant: PlainText(2, 500),
+          primaryMetric: PlainText(1, 120),
+          minimumRunGuidance: PlainText(2, 300),
+          decisionRule: PlainText(2, 400),
+        })
+        .strict(),
+    )
+    .min(1)
+    .max(5),
+  testingPrinciples: UniqueTextArray(1, 8),
+})
+  .strict()
+  .superRefine((value, context) => uniqueIds(value.tests, context));
+
 export const AdsSnapshotSchema = z.discriminatedUnion("contentType", [
   GoogleSearchAdSnapshotSchema,
   MetaAdSnapshotSchema,
   LinkedInAdSnapshotSchema,
   CreativeBriefSnapshotSchema,
   ImagePromptPackSnapshotSchema,
+  AdsCampaignPlanSnapshotSchema,
+  AbTestPlanSnapshotSchema,
 ]);
+export type AdsCampaignPlanSnapshot = z.infer<
+  typeof AdsCampaignPlanSnapshotSchema
+>;
+export type AbTestPlanSnapshot = z.infer<typeof AbTestPlanSnapshotSchema>;
 
 export const ADS_CHANNEL_TYPE_COMPATIBILITY = compatibility;
 export type AdsChannel = z.infer<typeof AdsChannelSchema>;

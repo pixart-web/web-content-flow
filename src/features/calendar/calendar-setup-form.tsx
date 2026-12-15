@@ -15,6 +15,10 @@ import {
   type CalendarGenerationRequest,
 } from "@/domain/calendar/calendar-schemas";
 import {
+  COUNTRY_LABELS,
+  KEY_DATE_COUNTRIES,
+} from "@/domain/calendar/key-dates";
+import {
   configureCalendarAction,
   generateCalendarAction,
 } from "./calendar-actions";
@@ -28,6 +32,7 @@ type Fields = {
   sourceStrategy: CalendarGenerationRequest["sourceSelection"]["strategy"];
   outputLanguage: string;
   notes: string;
+  keyDatesCountry: string;
   mockScenario: CalendarGenerationRequest["mockScenario"];
   campaignName: string;
 };
@@ -85,6 +90,7 @@ export function CalendarSetupForm({
       sourceStrategy:
         initial?.sourceSelection.strategy ?? "MIX_EXISTING_AND_NEW",
       outputLanguage: initial?.outputLanguage ?? defaultLanguage,
+      keyDatesCountry: initial?.keyDatesCountry ?? "",
       notes: initial?.notes ?? "",
       mockScenario: initial?.mockScenario ?? "success",
       campaignName: initial?.campaigns?.[0]?.name ?? "",
@@ -134,6 +140,9 @@ export function CalendarSetupForm({
           outputLanguage: values.outputLanguage,
           mockScenario: values.mockScenario,
           ...(values.notes ? { notes: values.notes } : {}),
+          ...(values.keyDatesCountry
+            ? { keyDatesCountry: values.keyDatesCountry }
+            : {}),
         });
         if (!parsed.success)
           return setMessage(
@@ -198,6 +207,20 @@ export function CalendarSetupForm({
             />
           </label>
         ))}
+        <label className="text-sm font-semibold">
+          Seasonal and key dates
+          <select
+            className="border-default rounded-control mt-1 min-h-11 w-full border px-3 font-normal"
+            {...register("keyDatesCountry")}
+          >
+            <option value="">Don&apos;t add key dates</option>
+            {KEY_DATE_COUNTRIES.map((value) => (
+              <option key={value} value={value}>
+                {COUNTRY_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="text-sm font-semibold">
           Source strategy
           <select

@@ -116,7 +116,7 @@ export const LibraryFiltersSchema = z
     mock: z.enum(["true", "false"]).optional(),
     query: z.string().trim().max(120).optional(),
     socialPlatform: z
-      .enum(["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X"])
+      .enum(["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X", "TIKTOK", "YOUTUBE"])
       .optional(),
     socialType: z
       .enum([
@@ -137,6 +137,8 @@ export const LibraryFiltersSchema = z
         "LINKEDIN_AD",
         "CREATIVE_BRIEF",
         "IMAGE_PROMPT_PACK",
+        "CAMPAIGN_PLAN",
+        "AB_TEST_PLAN",
       ])
       .optional(),
     videoPlatform: z
@@ -188,6 +190,9 @@ export const LibraryFiltersSchema = z
         "COMPANY_BIO",
         "EXECUTIVE_BIO",
         "COPY_BLOCK",
+        "NEWS_ARTICLE",
+        "BRAND_STORY",
+        "HEADLINE_SET",
       ])
       .optional(),
     copyPurpose: z

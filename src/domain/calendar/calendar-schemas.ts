@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { ContentProvenanceSchema } from "@/domain/content/content-schemas";
+
+import { KeyDateCountrySchema } from "./key-dates";
 import {
   ContentItemIdSchema,
   ContentItemVersionIdSchema,
@@ -210,6 +212,7 @@ export const CalendarGenerationRequestSchema = z
       .optional(),
     outputLanguage: plain(2, 80),
     notes: plain(1, 1500).optional(),
+    keyDatesCountry: KeyDateCountrySchema.optional(),
     mockScenario: CalendarMockScenarioSchema.default("success"),
   })
   .strict()

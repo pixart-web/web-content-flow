@@ -12,6 +12,8 @@ type Summary = {
   brandProfileVersions: number;
   knowledgeDocuments: number;
   jobs: number;
+  assets?: number;
+  memories?: number;
 };
 
 const plural = (count: number, one: string, many: string) =>
@@ -93,7 +95,7 @@ export function WorkspacePackagePanel({ enabled }: { enabled: boolean }) {
       const s = body.summary;
       setMessage({
         tone: "success",
-        text: `Imported ${plural(s.projects, "project", "projects")} with ${plural(s.contentItems, "content item", "content items")}, ${plural(s.contentVersions, "version", "versions")} and ${plural(s.knowledgeDocuments, "knowledge document", "knowledge documents")}.`,
+        text: `Imported ${plural(s.projects, "project", "projects")} with ${plural(s.contentItems, "content item", "content items")}, ${plural(s.contentVersions, "version", "versions")}, ${plural(s.knowledgeDocuments, "knowledge document", "knowledge documents")} and ${plural(s.assets ?? 0, "file", "files")}.`,
       });
     } catch {
       setMessage({ tone: "error", text: "The package could not be imported." });
@@ -109,8 +111,8 @@ export function WorkspacePackagePanel({ enabled }: { enabled: boolean }) {
         <h2 className="font-display text-xl font-semibold">Export</h2>
         <p className="text-secondary mt-2 text-sm">
           One file with every project: Brief, Brand Profile and content with all
-          their versions, generation history and client knowledge. Your
-          password, sessions and settings are not included.
+          their versions, generation history, client knowledge, files and
+          project memory. Your password, sessions and settings are not included.
         </p>
         <button
           className="border-strong bg-surface hover:bg-surface-subtle rounded-control mt-4 min-h-11 border px-4 text-sm font-semibold disabled:opacity-50"

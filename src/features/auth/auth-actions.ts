@@ -1,5 +1,8 @@
 "use server";
 
+import { auth } from "@/auth";
+import { recordAudit } from "@/server/audit/audit-log";
+
 import { hash, verify } from "@node-rs/argon2";
 import type { Options } from "@node-rs/argon2";
 import { redirect } from "next/navigation";
@@ -177,14 +180,33 @@ export async function signInAction(
     (await verify(user.passwordHash, parsed.data.password).catch(() => false));
 
   if (!user || !valid) {
+    if (user)
+      await recordAudit(getPrisma(), {
+        userId: user.id,
+        kind: "auth.sign_in_failed",
+        summary: "Sign-in failed: wrong password",
+      });
     return { message: "Email or password is incorrect." };
   }
 
   await createDatabaseSession(user.id);
+  await recordAudit(getPrisma(), {
+    userId: user.id,
+    kind: "auth.sign_in",
+    summary: "Signed in",
+  });
   redirect(safeReturnTo(parsed.data.returnTo));
 }
 
 export async function signOutAction(): Promise<void> {
+  const session = await auth().catch(() => null);
+  const current = session?.user?.id ? { id: session.user.id } : null;
+  if (current)
+    await recordAudit(getPrisma(), {
+      userId: current.id,
+      kind: "auth.sign_out",
+      summary: "Signed out",
+    });
   await deleteCurrentSession();
   redirect("/sign-in?signedOut=1");
 }

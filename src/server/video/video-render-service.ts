@@ -32,6 +32,8 @@ const POLL_MS = 5_000;
 // model on a laptop is slow (a standard Wan clip is ~1 h on an M4).
 const MAX_MS = { comfyui: 4 * 60 * 60_000, minimax: 60 * 60_000 } as const;
 const driving = new Set<string>();
+// Assemblies started by this process (see assembly-service).
+export const runningAssemblies = new Set<string>();
 
 type RenderError = { code: "NOT_FOUND" | "UNAVAILABLE"; message: string };
 
@@ -114,6 +116,12 @@ export async function driveRender(prisma: PrismaClient, id: string) {
   try {
     const render = await prisma.videoRender.findUnique({ where: { id } });
     if (!render || !["QUEUED", "RUNNING"].includes(render.status)) return;
+    // Final-video assemblies run once in the process that started them.
+    if (render.provider === "ffmpeg") {
+      if (!runningAssemblies.has(id))
+        await fail(prisma, id, "The assembly was interrupted. Start it again.");
+      return;
+    }
     const params = render.params as {
       durationSeconds: number;
       ratio: Parameters<typeof dimensionsFor>[0];

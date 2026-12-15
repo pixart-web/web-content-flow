@@ -5,6 +5,8 @@ import {
   WORKFLOW_LABELS,
   WORKFLOW_STATUSES,
 } from "@/domain/workflow/content-workflow";
+import { bulkBoardAction } from "@/features/automation/automation-actions";
+import { BulkBar } from "@/features/automation/bulk-bar";
 import { WorkflowButtons } from "@/features/workflow/workflow-buttons";
 import { STUDIO_MODULES } from "@/features/studio/studio-modules";
 import { requireProjectOwner } from "@/server/auth/authorization";
@@ -33,6 +35,8 @@ export default async function ProjectBoardPage({
       type: true,
       status: true,
       updatedAt: true,
+      dueDate: true,
+      assignee: true,
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -40,6 +44,7 @@ export default async function ProjectBoardPage({
     day: "numeric",
     month: "short",
   });
+  const now = new Date();
   return (
     <div>
       <header className="max-w-3xl">
@@ -58,58 +63,97 @@ export default async function ProjectBoardPage({
           review.
         </p>
       ) : (
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {WORKFLOW_STATUSES.map((status) => {
-            const column = items.filter((item) => item.status === status);
-            return (
-              <section
-                aria-labelledby={`column-${status}`}
-                className="bg-surface-subtle rounded-card min-w-0 p-3"
-                key={status}
-              >
-                <h2
-                  className="flex items-baseline justify-between gap-2 px-1 font-semibold"
-                  id={`column-${status}`}
+        <>
+          <BulkBar action={bulkBoardAction.bind(null, projectId)} />
+          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {WORKFLOW_STATUSES.map((status) => {
+              const column = items.filter((item) => item.status === status);
+              return (
+                <section
+                  aria-labelledby={`column-${status}`}
+                  className="bg-surface-subtle rounded-card min-w-0 p-3"
+                  key={status}
                 >
-                  {WORKFLOW_LABELS[status]}
-                  <span className="text-secondary text-sm font-normal">
-                    {column.length}
-                  </span>
-                </h2>
-                <p className="text-secondary px-1 text-xs">
-                  {WORKFLOW_HINTS[status]}
-                </p>
-                <ul className="mt-3 space-y-3">
-                  {column.map((item) => (
-                    <li
-                      className="border-default bg-surface rounded-card border p-3"
-                      key={item.id}
-                    >
-                      <p className="text-secondary text-xs">
-                        {MODULE_LABEL[item.module] ?? item.module} ·{" "}
-                        {formatter.format(item.updatedAt)}
-                      </p>
-                      <Link
-                        className="mt-1 block font-semibold break-words hover:underline"
-                        id={`board-item-${item.id}`}
-                        href={`/app/projects/${projectId}/content/${item.module.toLocaleLowerCase()}/${item.id}`}
+                  <h2
+                    className="flex items-baseline justify-between gap-2 px-1 font-semibold"
+                    id={`column-${status}`}
+                  >
+                    {WORKFLOW_LABELS[status]}
+                    <span className="text-secondary text-sm font-normal">
+                      {column.length}
+                    </span>
+                  </h2>
+                  <p className="text-secondary px-1 text-xs">
+                    {WORKFLOW_HINTS[status]}
+                  </p>
+                  <ul className="mt-3 space-y-3">
+                    {column.map((item) => (
+                      <li
+                        className="border-default bg-surface rounded-card border p-3"
+                        key={item.id}
                       >
-                        {item.title}
-                      </Link>
-                      <div className="mt-3">
-                        <WorkflowButtons
-                          describedBy={`board-item-${item.id}`}
-                          itemId={item.id}
-                          status={item.status}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+                        <div className="flex items-start gap-2">
+                          <input
+                            aria-label={`Select ${item.title}`}
+                            className="mt-0.5 size-4"
+                            form="bulk-form"
+                            name="itemIds"
+                            type="checkbox"
+                            value={item.id}
+                          />
+                          <p className="text-secondary text-xs">
+                            {MODULE_LABEL[item.module] ?? item.module} ·{" "}
+                            {formatter.format(item.updatedAt)}
+                          </p>
+                        </div>
+                        <Link
+                          className="mt-1 block font-semibold break-words hover:underline"
+                          id={`board-item-${item.id}`}
+                          href={`/app/projects/${projectId}/content/${item.module.toLocaleLowerCase()}/${item.id}`}
+                        >
+                          {item.title}
+                        </Link>
+                        {item.dueDate || item.assignee ? (
+                          <p className="mt-1 text-xs">
+                            {item.dueDate ? (
+                              <span
+                                className={
+                                  item.dueDate < now && status !== "PUBLISHED"
+                                    ? "text-error font-semibold"
+                                    : "text-secondary"
+                                }
+                              >
+                                Due {formatter.format(item.dueDate)}
+                                {item.dueDate < now && status !== "PUBLISHED"
+                                  ? " (overdue)"
+                                  : ""}
+                              </span>
+                            ) : null}
+                            {item.dueDate && item.assignee ? (
+                              <span className="text-secondary"> · </span>
+                            ) : null}
+                            {item.assignee ? (
+                              <span className="text-secondary">
+                                {item.assignee}
+                              </span>
+                            ) : null}
+                          </p>
+                        ) : null}
+                        <div className="mt-3">
+                          <WorkflowButtons
+                            describedBy={`board-item-${item.id}`}
+                            itemId={item.id}
+                            status={item.status}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );

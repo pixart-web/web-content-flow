@@ -50,7 +50,7 @@ export default async function ProjectSeoPage({
 }) {
   const { projectId } = await params;
   const { project } = await requireProjectOwner(projectId);
-  const { report, jsonLd, itemPaths } = await getProjectSeo(
+  const { report, jsonLd, itemPaths, images } = await getProjectSeo(
     getPrisma(),
     project,
   );
@@ -135,6 +135,31 @@ export default async function ProjectSeoPage({
             <h2 className="font-display text-xl font-semibold">Site</h2>
             <Checks checks={report.siteChecks} />
           </section>
+
+          {images.some((image) => image.status !== "pass") ? (
+            <section className="mt-8">
+              <h2 className="font-display text-xl font-semibold">
+                Image ALT text
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                {images
+                  .filter((image) => image.status !== "pass")
+                  .map((image) => (
+                    <li key={image.id}>
+                      <strong>{image.name}</strong>
+                      {image.altText ? ` — “${image.altText}”` : ""}:{" "}
+                      {image.issues.join(" ")}
+                    </li>
+                  ))}
+              </ul>
+              <a
+                className="text-link mt-3 inline-flex min-h-11 items-center text-sm font-semibold"
+                href={`/app/projects/${projectId}/assets`}
+              >
+                Edit ALT text in Assets
+              </a>
+            </section>
+          ) : null}
 
           {report.links.length > 0 ? (
             <section className="mt-8">

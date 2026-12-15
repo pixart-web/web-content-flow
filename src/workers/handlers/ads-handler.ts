@@ -189,6 +189,119 @@ function generateSnapshot(
       ],
       notes: "Content direction only; no rendered creative is produced.",
     };
+  } else if (request.contentType === "CAMPAIGN_PLAN") {
+    const offerName = offer;
+    candidate = {
+      ...common,
+      contentType: "CAMPAIGN_PLAN",
+      budget: {
+        totalPlaceholder: "[CONFIRM TOTAL BUDGET]",
+        currency: "EUR",
+        pacing:
+          "Even daily pacing for the first two weeks, then shift towards what performs.",
+      },
+      budgetSplit: [
+        {
+          id: "split-prospecting",
+          label: "Prospecting",
+          sharePercent: 60,
+          rationale: `Reach people who do not know ${offerName} yet.`,
+        },
+        {
+          id: "split-retargeting",
+          label: "Retargeting",
+          sharePercent: 30,
+          rationale: "Bring back people who visited or engaged.",
+        },
+        {
+          id: "split-testing",
+          label: "Testing reserve",
+          sharePercent: 10,
+          rationale: "Keep room for creative and audience tests.",
+        },
+      ],
+      audiences: [
+        {
+          id: "audience-core",
+          name: "Core audience",
+          definition: brand.targetAudienceSummary,
+          targeting: [
+            "[CONFIRM LOCATION]",
+            "[CONFIRM AGE RANGE]",
+            "Interests linked to the offer",
+          ],
+          exclusions: ["Existing customers"],
+        },
+        {
+          id: "audience-retargeting",
+          name: "Website visitors",
+          definition:
+            "People who visited the landing page in the last 30 days.",
+          targeting: ["Website visitors, 30 days"],
+          exclusions: ["People who converted"],
+        },
+      ],
+      schedule: {
+        flight: "[CONFIRM START AND END DATES]",
+        phases: ["Launch and learning", "Optimise", "Scale what works"],
+      },
+      bidding:
+        "Start with the platform's automated bidding for conversions; set a cost cap only after enough conversions are recorded.",
+      kpis: [
+        {
+          id: "kpi-ctr",
+          metric: "Click-through rate",
+          measurement: "Clicks divided by impressions, per ad and audience.",
+        },
+        {
+          id: "kpi-cpa",
+          metric: "Cost per conversion",
+          measurement: `Spend divided by ${request.conversionAction ?? "conversions"}.`,
+        },
+      ],
+      assumptionsToConfirm: [
+        "Total budget",
+        "Locations and languages",
+        "Conversion tracking is installed",
+      ],
+    };
+  } else if (request.contentType === "AB_TEST_PLAN") {
+    candidate = {
+      ...common,
+      contentType: "AB_TEST_PLAN",
+      tests: [
+        {
+          id: "test-headline",
+          hypothesis: `A headline that leads with the benefit will get more clicks than one that leads with ${offer}.`,
+          variableTested: "Headline",
+          control: `${offer}`,
+          variant: brand.valueProposition.slice(0, 200),
+          primaryMetric: "Click-through rate",
+          minimumRunGuidance:
+            "Run until each version has enough impressions to compare, and at least one full week.",
+          decisionRule:
+            "Keep the version with the higher rate if the difference holds for the whole period.",
+        },
+        {
+          id: "test-cta",
+          hypothesis:
+            "A specific call to action will convert better than a generic one.",
+          variableTested: "Call to action",
+          control: "Learn more",
+          variant: cta,
+          primaryMetric: "Conversion rate",
+          minimumRunGuidance:
+            "Run for at least one full week with the same budget on both.",
+          decisionRule:
+            "Choose the version with more conversions per click; repeat if the result is unclear.",
+        },
+      ],
+      testingPrinciples: [
+        "Change one element at a time",
+        "Split budget evenly",
+        "Decide before looking at early results",
+      ],
+    };
   } else {
     candidate = {
       ...common,

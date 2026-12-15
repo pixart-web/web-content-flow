@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   // With a proxy (src/proxy.ts) Next buffers request bodies and truncates them
   // at 10 MB. Workspace packages (doc 52) can be larger; the import route
   // refuses anything over WORKSPACE_PACKAGE_MAX_UPLOAD_BYTES itself.
-  experimental: { proxyClientMaxBodySize: "64mb" },
+  experimental: { proxyClientMaxBodySize: "256mb" },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

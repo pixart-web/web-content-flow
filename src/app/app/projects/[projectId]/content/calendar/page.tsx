@@ -8,6 +8,7 @@ import {
   CalendarSnapshotSchema,
   CalendarViewSchema,
 } from "@/domain/calendar/calendar-schemas";
+import { COUNTRY_LABELS, keyDatesBetween } from "@/domain/calendar/key-dates";
 import { ContentJobStatus } from "@/features/content/content-job-status";
 import { CalendarFailedPeriods } from "@/features/calendar/calendar-failed-periods";
 import { CalendarSetupForm } from "@/features/calendar/calendar-setup-form";
@@ -89,6 +90,14 @@ export default async function CalendarModulePage({
         )
       : [];
   const grouped = Map.groupBy(entries, (entry) => entry.scheduledDate);
+  const keyDates =
+    settings?.success && settings.data.keyDatesCountry
+      ? keyDatesBetween(
+          settings.data.keyDatesCountry,
+          settings.data.planningPeriod.startDate,
+          settings.data.planningPeriod.endDate,
+        )
+      : [];
   return (
     <div className="space-y-6">
       <header>
@@ -109,6 +118,35 @@ export default async function CalendarModulePage({
         sources={sources}
         {...(settings?.success ? { initial: settings.data } : {})}
       />
+      {keyDates.length && settings?.success ? (
+        <section
+          aria-labelledby="key-dates-heading"
+          className="border-default bg-surface rounded-card border p-5"
+        >
+          <h3 className="font-semibold" id="key-dates-heading">
+            Key dates in this period ·{" "}
+            {COUNTRY_LABELS[settings.data.keyDatesCountry!]}
+          </h3>
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {keyDates.map((entry) => (
+              <li
+                className="border-default rounded-control border px-3 py-2"
+                key={`${entry.date}-${entry.name}`}
+              >
+                <time dateTime={entry.date}>{entry.date}</time> —{" "}
+                <strong>{entry.name}</strong>{" "}
+                <span className="text-secondary">
+                  ({entry.kind.toLowerCase()})
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-secondary mt-3 text-xs">
+            Planning aid. Regional holidays are not included; confirm dates
+            before publishing.
+          </p>
+        </section>
+      ) : null}
       {job && !["COMPLETED", "CANCELLED"].includes(job.status) ? (
         <ContentJobStatus
           projectId={projectId}

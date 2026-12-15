@@ -29,6 +29,9 @@ export default async function ProtectedAppLayout({
   const localMode = getServerEnv().APP_MODE === "local";
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   // The command bar opens real projects and their modules (doc 55, S2).
+  const unreadNotifications = await getPrisma().notification.count({
+    where: { userId: user.id, readAt: null },
+  });
   const projects = await getPrisma().project.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
@@ -52,6 +55,7 @@ export default async function ProtectedAppLayout({
       commands={commands}
       localMode={localMode}
       theme={theme}
+      unreadNotifications={unreadNotifications}
       user={user}
     >
       {children}

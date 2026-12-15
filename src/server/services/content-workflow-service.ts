@@ -26,11 +26,18 @@ export async function changeContentStatus(
     expectedStatus: WorkflowStatus;
     status: WorkflowStatus;
     note?: string | undefined;
+    fromAutomation?: boolean;
   },
 ): Promise<Result<{ projectId: string }, WorkflowError>> {
   const item = await prisma.contentItem.findFirst({
     where: { id: input.itemId, project: { userId: input.userId } },
-    select: { id: true, projectId: true, title: true, status: true },
+    select: {
+      id: true,
+      projectId: true,
+      title: true,
+      status: true,
+      module: true,
+    },
   });
   if (!item)
     return {
@@ -80,5 +87,18 @@ export async function changeContentStatus(
         message: "Someone changed this content in the meantime. Refresh.",
       },
     };
+  // Workflow rules (automation) react to the change; they never undo it.
+  if (!input.fromAutomation) {
+    const { runStatusRules } = await import("@/server/automation/rule-engine");
+    await runStatusRules(prisma, {
+      userId: input.userId,
+      itemId: item.id,
+      projectId: item.projectId,
+      title: item.title,
+      module: item.module,
+      from: input.expectedStatus,
+      to: input.status,
+    }).catch(() => []);
+  }
   return { ok: true, value: { projectId: item.projectId } };
 }

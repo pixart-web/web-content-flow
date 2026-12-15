@@ -1,3 +1,5 @@
+import { projectMemoryContext } from "@/server/memory/memory-service";
+import { promptOverrideFor } from "@/server/prompts/prompt-library-service";
 import "server-only";
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -218,14 +220,20 @@ export async function generateProductionSnapshot<TOutput>(
     context: promptInput.data,
     env,
   });
+  // The owner's project memory and prompt-library instructions (1.3.0).
+  const [projectMemory, ownerInstructions] = await Promise.all([
+    projectMemoryContext(prisma, job.projectId).catch(() => []),
+    promptOverrideFor(prisma, job.projectId, input.promptKey).catch(() => null),
+  ]);
   const generationContext: unknown =
-    knowledge &&
     promptInput.data &&
     typeof promptInput.data === "object" &&
     !Array.isArray(promptInput.data)
       ? {
           ...(promptInput.data as Record<string, unknown>),
-          clientKnowledge: knowledge.excerpts,
+          ...(knowledge ? { clientKnowledge: knowledge.excerpts } : {}),
+          ...(projectMemory.length ? { projectMemory } : {}),
+          ...(ownerInstructions ? { ownerInstructions } : {}),
         }
       : promptInput.data;
   const estimatedInput = Math.ceil(

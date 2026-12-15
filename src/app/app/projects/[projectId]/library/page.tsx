@@ -327,7 +327,14 @@ export default async function LibraryPage({
             name="socialPlatform"
           >
             <option value="">All</option>
-            {["INSTAGRAM", "FACEBOOK", "LINKEDIN", "X"].map((value) => (
+            {[
+              "INSTAGRAM",
+              "FACEBOOK",
+              "LINKEDIN",
+              "X",
+              "TIKTOK",
+              "YOUTUBE",
+            ].map((value) => (
               <option key={value}>{value}</option>
             ))}
           </select>
@@ -392,6 +399,8 @@ export default async function LibraryPage({
               "LINKEDIN_AD",
               "CREATIVE_BRIEF",
               "IMAGE_PROMPT_PACK",
+              "CAMPAIGN_PLAN",
+              "AB_TEST_PLAN",
             ].map((value) => (
               <option key={value} value={value}>
                 {value.replaceAll("_", " ")}

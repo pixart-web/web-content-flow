@@ -7,6 +7,7 @@ import {
   type SeoDocument,
   type SeoSiteReport,
 } from "@/domain/seo/seo-audit";
+import { auditAltText, type AltImageReport } from "@/domain/seo/alt-text";
 import {
   copyDocument,
   languageTagFor,
@@ -19,6 +20,7 @@ export type ProjectSeo = {
   jsonLd: Record<string, Record<string, unknown>[]>;
   itemPaths: Record<string, string>;
   languageTag: string;
+  images: AltImageReport[];
 };
 
 /** SEO Studio: audits the current version of every website page and article. */
@@ -50,11 +52,19 @@ export async function getProjectSeo(
   }
   const languageTag = languageTagFor(project.outputLanguage);
   const report = auditSite(documents, seoLanguageFor(project.outputLanguage));
+  const assets = await prisma.asset.findMany({
+    where: { projectId: project.id, mimeType: { startsWith: "image/" } },
+    select: { id: true, name: true, altText: true },
+    orderBy: { createdAt: "asc" },
+    take: 500,
+  });
+  const alt = auditAltText(assets);
+  report.siteChecks.push(alt.check);
   const jsonLd = Object.fromEntries(
     documents.map((document) => [
       document.id,
       buildJsonLd(document, { brandName: project.brandName, languageTag }),
     ]),
   );
-  return { report, jsonLd, itemPaths, languageTag };
+  return { report, jsonLd, itemPaths, languageTag, images: alt.images };
 }

@@ -1,3 +1,13 @@
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -26,6 +36,10 @@ const FULL = "wsp-full-owner";
 const BUSY = "wsp-busy-owner";
 const owners = [SOURCE, TARGET, FULL, BUSY];
 const embedding = new Uint8Array(new Float32Array([0.6, 0.8]).buffer);
+const mediaDir = mkdtempSync(join(tmpdir(), "wsp-media-"));
+process.env.MEDIA_DIR = mediaDir;
+const assetBytes = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>");
+const assetSha = createHash("sha256").update(assetBytes).digest("hex");
 
 async function cleanup() {
   await prisma.project.deleteMany({ where: { userId: { in: owners } } });
@@ -103,6 +117,32 @@ async function seedSourceProject() {
       status: "COMPLETED",
       idempotencyKey: "wsp-child",
       request: {},
+    },
+  });
+  mkdirSync(join(mediaDir, "assets", project.id), { recursive: true });
+  writeFileSync(
+    join(mediaDir, "assets", project.id, `${assetSha}.svg`),
+    assetBytes,
+  );
+  await prisma.asset.create({
+    data: {
+      projectId: project.id,
+      kind: "LOGO",
+      name: "Logo",
+      fileName: "logo.svg",
+      mimeType: "image/svg+xml",
+      byteSize: assetBytes.byteLength,
+      sha256: assetSha,
+      storagePath: `assets/${project.id}/${assetSha}.svg`,
+      altText: "Passo Leve logo",
+    },
+  });
+  await prisma.projectMemory.create({
+    data: {
+      projectId: project.id,
+      kind: "DECISION",
+      text: "Sempre tratar por tu.",
+      pinned: true,
     },
   });
   await prisma.knowledgeDocument.create({
@@ -207,6 +247,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanup();
+  rmSync(mediaDir, { recursive: true, force: true });
   await prisma.$disconnect();
 });
 
@@ -246,6 +287,8 @@ describe("workspace package", () => {
         brandProfileVersions: 1,
         knowledgeDocuments: 1,
         jobs: 2,
+        assets: 1,
+        memories: 1,
       },
     });
     if (!result.ok) return;
@@ -262,7 +305,21 @@ describe("workspace package", () => {
         generationUsage: true,
         knowledgeChunks: true,
         knowledgeDocuments: true,
+        assets: true,
+        memories: true,
       },
+    });
+    expect(project.assets[0]).toMatchObject({
+      sha256: assetSha,
+      altText: "Passo Leve logo",
+      storagePath: `assets/${projectId}/${assetSha}.svg`,
+    });
+    expect(
+      readFileSync(join(mediaDir, project.assets[0]!.storagePath)),
+    ).toEqual(assetBytes);
+    expect(project.memories[0]).toMatchObject({
+      text: "Sempre tratar por tu.",
+      pinned: true,
     });
     expect(project).toMatchObject({
       userId: TARGET,
@@ -319,11 +376,15 @@ describe("workspace package", () => {
     const broken = structuredClone(value);
     broken.projects[0].contentItems[0].currentVersionId = "missing";
     const newer = { ...value, formatVersion: 2 };
+    const tampered = structuredClone(value);
+    tampered.projects[0].assets[0].data =
+      Buffer.from("other").toString("base64");
     const cases = [
       { bytes: Buffer.from("not gzip"), code: "INVALID" },
       { bytes: gzipSync('{"format":"other"}'), code: "INVALID" },
       { bytes: gzipSync(JSON.stringify(broken)), code: "INVALID" },
       { bytes: gzipSync(JSON.stringify(newer)), code: "UNSUPPORTED" },
+      { bytes: gzipSync(JSON.stringify(tampered)), code: "INVALID" },
     ];
     for (const entry of cases)
       expect(

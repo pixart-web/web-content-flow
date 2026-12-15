@@ -20,6 +20,7 @@ import {
   saveMiniMaxSettings,
 } from "@/server/video/video-settings";
 import { miniMaxCheckKey } from "@/server/video/minimax-client";
+import { assembleFinalVideo } from "@/server/video/assembly-service";
 
 export type RenderActionState = { ok: boolean; message: string } | null;
 
@@ -121,5 +122,28 @@ export async function saveMiniMaxSettingsAction(
   return {
     ok: true,
     message: removeKey ? "MiniMax key removed." : "MiniMax settings saved.",
+  };
+}
+
+export async function assembleVideoAction(
+  input: { projectId: string; itemId: string },
+  _previous: RenderActionState,
+  formData: FormData,
+): Promise<RenderActionState> {
+  const user = await requireUser(`/app/projects/${input.projectId}`);
+  const audio = String(formData.get("audioAssetId") ?? "").trim();
+  const result = await assembleFinalVideo(getPrisma(), {
+    userId: user.id,
+    itemId: input.itemId,
+    subtitles: formData.get("subtitles") === "on",
+    ...(audio ? { audioAssetId: audio } : {}),
+  });
+  revalidatePath(`/app/projects/${input.projectId}`, "layout");
+  if (!result.ok) return { ok: false, message: result.error.message };
+  return {
+    ok: true,
+    message: result.value.missing.length
+      ? `Assembling without ${result.value.missing.join(", ")} (not rendered yet)…`
+      : "Assembling the final video…",
   };
 }

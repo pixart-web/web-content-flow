@@ -2,6 +2,10 @@
 
 import {
   BookOpen,
+  Brain,
+  Images,
+  Network,
+  Workflow,
   CalendarDays,
   ClipboardCheck,
   FileOutput,
@@ -34,6 +38,10 @@ const iconByLabel = {
   SEO: SearchCheck,
   Library,
   Knowledge: BookOpen,
+  Assets: Images,
+  Memory: Brain,
+  Workflow,
+  Sitemap: Network,
   Export: FileOutput,
 } as const;
 

@@ -6,8 +6,13 @@ import { comfyStatus } from "@/server/video/comfyui-client";
 import { resumeRenders } from "@/server/video/video-render-service";
 import { getVideoSettings } from "@/server/video/video-settings";
 
+import { assemblyPlan } from "@/domain/video-render/assembly";
+import { findFfmpeg } from "@/server/video/assembly-service";
+
+import { AssembleForm } from "./assemble-form";
 import { AutoRefresh } from "./auto-refresh";
 import {
+  assembleVideoAction,
   cancelRenderAction,
   checkRenderAgainAction,
   createRenderAction,
@@ -58,7 +63,17 @@ export async function VideoRenderSection({
       take: 20,
     }),
   ]);
-  const comfy = await comfyStatus(settings.comfy.baseUrl);
+  const [comfy, ffmpeg, audio] = await Promise.all([
+    comfyStatus(settings.comfy.baseUrl),
+    findFfmpeg(),
+    prisma.asset.findMany({
+      where: { projectId, mimeType: { startsWith: "audio/" } },
+      select: { id: true, name: true },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  ]);
+  const plan = assemblyPlan(clips, renders);
   const running = renders.some((render) =>
     ["QUEUED", "RUNNING"].includes(render.status),
   );
@@ -95,6 +110,18 @@ export async function VideoRenderSection({
         defaultModel={settings.minimax.model}
         miniMaxReady={settings.minimax.configured}
       />
+      {plan.planned.length > 0 ? (
+        <AssembleForm
+          action={assembleVideoAction.bind(null, { projectId, itemId })}
+          audio={audio}
+          note={
+            !ffmpeg
+              ? "Joining clips needs ffmpeg on this computer (for example: brew install ffmpeg)."
+              : `Joins ${plan.planned.length} rendered clip(s) in script order${plan.missing.length ? ` (not rendered yet: ${plan.missing.join(", ")})` : ""}. Subtitles are ${ffmpeg.burn ? "burned into the picture" : "added as a subtitle track (this ffmpeg cannot burn them in)"}.`
+          }
+          ready={Boolean(ffmpeg)}
+        />
+      ) : null}
       {renders.length > 0 ? (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {renders.map((render) => (
@@ -103,8 +130,12 @@ export async function VideoRenderSection({
               key={render.id}
             >
               <p className="text-secondary text-xs">
-                {render.provider === "minimax" ? "MiniMax" : "ComfyUI"} ·{" "}
-                {render.model}
+                {render.provider === "minimax"
+                  ? "MiniMax"
+                  : render.provider === "ffmpeg"
+                    ? "Assembled on this computer"
+                    : "ComfyUI"}
+                {render.provider === "ffmpeg" ? "" : ` · ${render.model}`}
                 {render.estimatedCostUsd
                   ? ` · ≈ US$ ${render.estimatedCostUsd.toFixed(3)}`
                   : ""}

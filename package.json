@@ -44,6 +44,7 @@
     "eval:knowledge": "node --conditions=react-server --import tsx scripts/run-knowledge-eval.ts",
     "eval:ai": "node --conditions=react-server --import tsx scripts/run-ai-eval.ts",
     "ai:health": "node --conditions=react-server --import tsx scripts/check-ai-runtimes.ts",
+    "ai:acceptance": "node --conditions=react-server --import tsx scripts/check-local-runtime-acceptance.ts",
     "maintenance": "node --conditions=react-server --import tsx scripts/run-maintenance.ts",
     "migrate:check": "tsx scripts/check-migration-safety.ts",
     "migrate:production": "pnpm migrate:check && prisma migrate deploy",

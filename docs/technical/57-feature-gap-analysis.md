@@ -2,6 +2,8 @@
 
 **Data:** 2026-11-30, atualizado a 2026-12-08 (ronda 2) · **Base:** `main` em `dc61d9f`, mais o ramo `feat/production-suite` e os PRs #82–#84 · **Fonte:** a "Lista global de funcionalidades" e o roadmap de 8 fases enviados pelo dono.
 
+> **Roadmap atual:** a partir de 2026-12-15, as fases, as dependências e o estado verificado estão no [61 — Plano de execução (40 fases)](61-master-execution-plan.md). Este documento continua a ser a lista de funcionalidades por área. As referências a "fase 05", "fase 07" e "fase 08" abaixo são do roadmap anterior de 8 fases e correspondem, no 61, à etapa VI (29–33), à fase 33 e à fase 40.
+
 Legenda: ✅ existe · 🟡 parcial · ⏳ por fazer · 🔒 depende de uma decisão ou de um recurso do dono · 🚫 fase futura (decisão já tomada).
 
 **Resumo:** a base técnica das fases 01–03 está feita, e a fase 03 está quase completa. A app desktop, a base de dados local, a IA local com catálogo e avaliação, a RAG e os módulos de produção já funcionam. Esta ronda acrescentou quatro coisas: o fluxo de aprovação, o SEO Studio, o Insights (analytics, atividade e comparação de períodos) e a pesquisa global.

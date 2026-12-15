@@ -3,6 +3,8 @@
 **Data:** 2026-11-28 · **Base:** `main` em `30711e0` (depois do PR #76)
 **Método:** verificações corridas localmente neste commit (macOS 27.2.1, Apple M4, 32 GB, Node 24, pnpm 11.9), resultados do GitHub Actions e leitura do código. Quando a documentação e o código divergem, prevalece o código.
 
+> **Atualização de 2026-12-15:** o estado verificado das 40 fases do plano novo está no [61](../technical/61-master-execution-plan.md), e a auditoria da fase 01 em [2026-12-15-fase-01-auditoria.md](2026-12-15-fase-01-auditoria.md). Este documento fica como retrato de 2026-11-28.
+
 A auditoria de passagem de responsabilidade de 2026-11-13, anterior à decisão local-first, está arquivada em [2026-11-13-handover-audit.md](2026-11-13-handover-audit.md).
 
 Documentos relacionados: [arquitetura local-first e estado do backlog LF](../technical/49-local-first-architecture-proposal.md#12-estado-de-execução-2026-11-28) · [desktop runtime](../technical/52-desktop-runtime.md) · [avaliação de modelos](../technical/48-local-model-evaluation-macos.md) · [Creative AI Workspace](../technical/55-creative-ai-workspace-proposal.md) · [prontidão da v0.1.0](../operations/21-release-v0.1.0-readiness.md)

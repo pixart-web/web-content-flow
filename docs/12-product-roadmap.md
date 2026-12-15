@@ -1,5 +1,7 @@
 # Product Roadmap
 
+> **Current plan (2026-12-15):** the 40-phase execution plan in [technical/61](technical/61-master-execution-plan.md) supersedes the stages below for scheduling and status. The stages are kept as the original product rationale.
+
 This roadmap is staged by evidence, not committed dates. Capabilities move forward only after the preceding exit criteria are met.
 
 ## Stage 1 — Foundation prototype

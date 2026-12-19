@@ -18,11 +18,11 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 
 ## 2. Percentagem real de cada uma das 40 fases
 
-**Média simples das 40 fases: 33%** (30% a 15/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, e as fases 05 e 29, com a persistência da D-2). Por etapa:
+**Média simples das 40 fases: 33%** (30% a 15/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo). Por etapa:
 
 | Etapa | Média |
 |---|---|
-| I · Fundação | 84% |
+| I · Fundação | 88% |
 | II · Inteligência e marca | 38% |
 | III · Design e imagem | 0% |
 | IV · Vídeo e cinema | 26% |
@@ -36,7 +36,7 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 | 01 Auditoria e consolidação | **100%** | ✓ comandos reais identificados · ✓ CI repetida em ambiente limpo · ✓ falhas registadas por módulo · ✓ E2E incluído (67 passam e 0 falham) |
 | 02 Local AI Runtime | **100%** | ✓ inferência local · ✓ sem pedidos fora da máquina · ✓ recuperação de modelo em falta · ✓ sem downloads automáticos (`pnpm ai:acceptance`) |
 | 03 Model Hub | 60% | ✓ digest fixo por versão · ✓ licença aceite antes do download · ✓ ficheiro alterado rejeitado (teste com Ollama simulado) · ✗ prova com um modelo real alterado · ✗ catálogo de modelos de imagem, vídeo e voz |
-| 04 Creative Processing Engine | 60% | ✓ fila com leases e tentativas · ✓ cancelamento (texto e vídeo) · ✓ contrato `Job` definido · ✗ idempotência das tarefas de vídeo · ✗ motor comum persistido |
+| 04 Creative Processing Engine | 80% | ✓ fila com leases e tentativas · ✓ cancelamento (texto e vídeo) · ✓ contrato `Job` definido · ✓ idempotência e cancelamento seguro dos renders de vídeo (19/12) · ✗ motor comum numa só tabela (D-8) |
 | 05 Creative Library | **100%** | ✓ importação com `sha256` e tipo real · ✓ isolamento por conta · ✓ revisões imutáveis (`AssetRevision`, 19/12) · ✓ restauro como revisão nova. Prova ao nível do serviço; a interface das revisões ainda não existe |
 | 06 Company Intelligence | 60% | ✓ ingestão de txt, md, PDF, DOCX e WordPress · ✓ RAG isolado por projeto · ✓ perfil da marca a partir do Brief · ✗ facto associado à fonte · ✗ prova com duas empresas |
 | 07 Business & Marketing Strategy | 50% | ✓ plano de campanha · ✓ plano de testes A/B · ✗ plano de negócio por objetivo · ✗ aprovação bloqueada sem público ou indicador |
@@ -203,7 +203,7 @@ Num Mac de 16 GB, o texto Standard sozinho já ocupa metade da memória. O LF-19
 | 1 | Auditoria técnica completa | Este relatório e a [auditoria da fase 01](2026-12-15-fase-01-auditoria.md) | ✅ |
 | 2 | Estabilização das funcionalidades existentes | ✓ corrida na criação de tarefas (I-4), em todos os serviços · ✓ E2E instável · ✓ testes do worker independentes (I-8) · ✓ porta do E2E configurável (I-9) · ✓ pré-visualização com IA local real (I-7) · ✓ app desktop instalada e a arrancar (falta o dono criar o perfil) | Concluída (§11) |
 | 3 | Arquitetura paralela dos dois Studios | CS-A1, CS-A2, WS-A1 e WS-A2 feitos. Persistência da D-2 feita a 19/12 (revisões de ativos e documentos Studio versionados), com o teste entre Studios provado na base de dados | ✅ (falta só a interface, nas fases 20 e 30) |
-| 4 | Conclusão da Etapa I | 03: prova com um modelo real e catálogo multimodal · 04: contrato `Job` persistido e idempotência do vídeo · 05: ✓ feita a 19/12 | Depende da D-3 |
+| 4 | Conclusão da Etapa I | 03: prova com um modelo real e catálogo multimodal · 04: ✓ critério feito a 19/12 (o motor comum fica para a D-8) · 05: ✓ feita a 19/12 | Depende da D-3 |
 | 5 | Desenvolvimento sequencial das restantes etapas | Etapas II a VIII, pela ordem e com as dependências do doc 61 | Depende das decisões D-1 a D-6 |
 | 6 | Testes integrados e comercialização | Validação final do doc 61 §6, mais a fase 40 | — |
 
@@ -243,4 +243,28 @@ A D-2 foi aprovada pelo dono a 19/12. Tudo é aditivo: migration `20261219100000
 - a interface das revisões e dos documentos Studio (fases 20 e 30);
 - as revisões antigas no pacote de workspace, que exporta só o ficheiro atual;
 - a convergência do `VideoRender` no contrato `Job` (fase 04).
+
+## 13. Fase 04: renders de vídeo sem duplicados (19/12)
+
+**O problema:** dois defeitos reais nos renders de vídeo.
+- Um duplo clique em "Render", ou um pedido repetido, criava dois renders. Com o MiniMax, isso cobrava duas vezes.
+- Um cancelamento que chegasse quando o fornecedor terminava era reescrito para SUCCEEDED e o ficheiro ficava guardado.
+
+**A correção** (migration aditiva `20261219200000_video_render_idempotency`, só uma coluna e um índice):
+
+| Peça | O que faz |
+|---|---|
+| `VideoRender.idempotencyKey` | Único por projeto. Cada formulário de render e de montagem leva um `requestId` gerado pelo servidor; o mesmo pedido devolve o render que já existe e não volta a submeter ao fornecedor |
+| Escritas condicionais | QUEUED → RUNNING → SUCCEEDED ou FAILED só a partir do estado esperado, como no contrato `Job`. Se o render foi cancelado entretanto, o ficheiro descarregado é apagado |
+| Cancelado ao submeter | O render pára, e o id da tarefa no fornecedor fica registado |
+
+**Prova:**
+- `tests/integration/video-render-jobs.integration.test.ts`: 4 testes, contra um ComfyUI falso em 127.0.0.1.
+- Provas de mutação: com as escritas incondicionais de antes falham 2 testes, e sem a chave de idempotência falha 1.
+- Réplica da CI: 25/25 (414 unitários, 53 de integração, 25 do worker).
+- E2E: 66 passam e 1 é intermitente. O intermitente é `transformations.spec.ts` ("queues a translation"), do PR #93, que não tem relação com o vídeo e passou 5/5 isolado e sem repetições. Falha só sob a carga da suite completa: o aviso "queued" não aparece em 5 s.
+
+**Fora desta entrega:**
+- Juntar `GenerationJob` e `VideoRender` numa só tabela `Job` (decisão D-8).
+- Cancelar a tarefa no próprio fornecedor: o MiniMax não tem API para isso, e o ComfyUI precisaria de `/interrupt`.
 

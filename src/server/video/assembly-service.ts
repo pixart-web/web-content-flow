@@ -17,6 +17,7 @@ import {
 } from "@/domain/video-render/assembly";
 import { clipPromptsFor } from "@/domain/video-render/render-prompts";
 import type { Result } from "@/lib/result/result";
+import { isUniqueViolation } from "@/server/services/job-idempotency";
 
 import { mediaPath } from "./media-store";
 import { runningAssemblies } from "./video-render-service";
@@ -68,6 +69,8 @@ export async function assembleFinalVideo(
     itemId: string;
     subtitles: boolean;
     audioAssetId?: string | undefined;
+    // From the submitted form: the same request twice makes one assembly.
+    requestId?: string | undefined;
   },
 ): Promise<Result<{ id: string; missing: string[] }, AssemblyError>> {
   const ffmpeg = await findFfmpeg();
@@ -93,6 +96,21 @@ export async function assembleFinalVideo(
       ok: false,
       error: { code: "NOT_FOUND", message: "This video no longer exists." },
     };
+  const idempotencyKey = input.requestId ? `assembly:${input.requestId}` : null;
+  const repeated = async () =>
+    idempotencyKey
+      ? prisma.videoRender.findUnique({
+          where: {
+            projectId_idempotencyKey: {
+              projectId: item.projectId,
+              idempotencyKey,
+            },
+          },
+          select: { id: true },
+        })
+      : null;
+  const earlier = await repeated();
+  if (earlier) return { ok: true, value: { id: earlier.id, missing: [] } };
   const renders = await prisma.videoRender.findMany({
     where: { contentItemId: item.id },
   });
@@ -137,32 +155,40 @@ export async function assembleFinalVideo(
   const cues = input.subtitles
     ? subtitleCues(item.currentVersion.snapshot, planned)
     : [];
-  const render = await prisma.videoRender.create({
-    data: {
-      projectId: item.projectId,
-      contentItemId: item.id,
-      actorUserId: input.userId,
-      provider: "ffmpeg",
-      model: "assembly",
-      label: "Final video",
-      prompt: `Assembled from ${planned.length} clip(s)${missing.length ? `; missing: ${missing.join(", ")}` : ""}`,
-      params: {
-        clipKey: "final",
-        renderIds: planned.map((clip) => clip.renderId),
-        durationSeconds: planned.reduce(
-          (sum, clip) => sum + clip.durationSeconds,
-          0,
-        ),
-        ratio: planned[0]!.ratio,
-        subtitles: cues.length > 0,
-        burned: cues.length > 0 && ffmpeg.burn,
-        audioAssetId: audio?.id ?? null,
+  let render: { id: string };
+  try {
+    render = await prisma.videoRender.create({
+      data: {
+        idempotencyKey,
+        projectId: item.projectId,
+        contentItemId: item.id,
+        actorUserId: input.userId,
+        provider: "ffmpeg",
+        model: "assembly",
+        label: "Final video",
+        prompt: `Assembled from ${planned.length} clip(s)${missing.length ? `; missing: ${missing.join(", ")}` : ""}`,
+        params: {
+          clipKey: "final",
+          renderIds: planned.map((clip) => clip.renderId),
+          durationSeconds: planned.reduce(
+            (sum, clip) => sum + clip.durationSeconds,
+            0,
+          ),
+          ratio: planned[0]!.ratio,
+          subtitles: cues.length > 0,
+          burned: cues.length > 0 && ffmpeg.burn,
+          audioAssetId: audio?.id ?? null,
+        },
+        status: "RUNNING",
+        estimatedCostUsd: 0,
       },
-      status: "RUNNING",
-      estimatedCostUsd: 0,
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    });
+  } catch (error) {
+    const existing = isUniqueViolation(error) ? await repeated() : null;
+    if (!existing) throw error;
+    return { ok: true, value: { id: existing.id, missing: [] } };
+  }
   void runAssembly(prisma, {
     id: render.id,
     projectId: item.projectId,

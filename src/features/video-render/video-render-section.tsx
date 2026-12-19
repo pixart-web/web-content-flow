@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import Link from "next/link";
 
 import { clipPromptsFor } from "@/domain/video-render/render-prompts";
@@ -109,6 +111,7 @@ export async function VideoRenderSection({
         comfyReady={comfy.ok}
         defaultModel={settings.minimax.model}
         miniMaxReady={settings.minimax.configured}
+        requestId={randomUUID()}
       />
       {plan.planned.length > 0 ? (
         <AssembleForm
@@ -120,6 +123,7 @@ export async function VideoRenderSection({
               : `Joins ${plan.planned.length} rendered clip(s) in script order${plan.missing.length ? ` (not rendered yet: ${plan.missing.join(", ")})` : ""}. Subtitles are ${ffmpeg.burn ? "burned into the picture" : "added as a subtitle track (this ffmpeg cannot burn them in)"}.`
           }
           ready={Boolean(ffmpeg)}
+          requestId={randomUUID()}
         />
       ) : null}
       {renders.length > 0 ? (

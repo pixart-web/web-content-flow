@@ -41,7 +41,9 @@ export const StudioContextSchema = z
 export type StudioContext = z.infer<typeof StudioContextSchema>;
 
 // Generic job contract. Today GenerationJob and VideoRender implement it in
-// their own tables; this is the shape both are expected to converge on.
+// their own tables; this is the shape both are expected to converge on
+// (decision D-8). VideoRender already uses exactly these statuses, with
+// conditional writes and an idempotency key (fase 04).
 export const jobStatuses = [
   "QUEUED",
   "RUNNING",

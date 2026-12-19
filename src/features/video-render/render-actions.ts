@@ -24,6 +24,14 @@ import { assembleFinalVideo } from "@/server/video/assembly-service";
 
 export type RenderActionState = { ok: boolean; message: string } | null;
 
+// One id per rendered form: a double click or a retried request reuses it.
+const requestIdOf = (formData: FormData) =>
+  z
+    .uuid()
+    .optional()
+    .catch(undefined)
+    .parse(formData.get("requestId") ?? undefined);
+
 export async function createRenderAction(
   input: { projectId: string; itemId: string },
   _previous: RenderActionState,
@@ -43,6 +51,7 @@ export async function createRenderAction(
     userId: user.id,
     itemId: input.itemId,
     request: parsed.data,
+    requestId: requestIdOf(formData),
   });
   revalidatePath(`/app/projects/${input.projectId}`, "layout");
   return result.ok
@@ -136,6 +145,7 @@ export async function assembleVideoAction(
     userId: user.id,
     itemId: input.itemId,
     subtitles: formData.get("subtitles") === "on",
+    requestId: requestIdOf(formData),
     ...(audio ? { audioAssetId: audio } : {}),
   });
   revalidatePath(`/app/projects/${input.projectId}`, "layout");

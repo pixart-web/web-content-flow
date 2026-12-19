@@ -17,6 +17,7 @@ import {
   STEPS,
 } from "@/domain/video-render/render-options";
 import type { Result } from "@/lib/result/result";
+import { isUniqueViolation } from "@/server/services/job-idempotency";
 
 import { comfyFile, comfyPoll, comfySubmit } from "./comfyui-client";
 import { mediaPath, saveResponse } from "./media-store";
@@ -26,6 +27,12 @@ import { getMiniMaxKey, getVideoSettings } from "./video-settings";
 // Renders run in the web server process: a render is a row, and a driver
 // loop submits it, polls the provider and downloads the file. Rows that are
 // still RUNNING after a restart are picked up again by resumeRenders.
+//
+// Status follows the Job contract (studio-contracts): QUEUED → RUNNING →
+// SUCCEEDED | FAILED | CANCELLED. Every write is conditional on the status
+// it leaves, so a cancel that lands while the provider finishes stays
+// cancelled and its file is not kept. "Check again" is the one deliberate
+// exception (FAILED → RUNNING) for a provider that finished late.
 
 const POLL_MS = 5_000;
 // Counted from when this process starts driving the render. A local video
@@ -39,8 +46,14 @@ type RenderError = { code: "NOT_FOUND" | "UNAVAILABLE"; message: string };
 
 export async function createRender(
   prisma: PrismaClient,
-  input: { userId: string; itemId: string; request: RenderRequest },
-): Promise<Result<{ id: string }, RenderError>> {
+  input: {
+    userId: string;
+    itemId: string;
+    request: RenderRequest;
+    // From the submitted form: the same request twice makes one render.
+    requestId?: string | undefined;
+  },
+): Promise<Result<{ id: string; repeated: boolean }, RenderError>> {
   const item = await prisma.contentItem.findFirst({
     where: {
       id: input.itemId,
@@ -64,44 +77,59 @@ export async function createRender(
         message: "Add a MiniMax API key in Settings → Video first.",
       },
     };
-  const render = await prisma.videoRender.create({
-    data: {
-      projectId: item.projectId,
-      contentItemId: item.id,
-      actorUserId: input.userId,
-      provider: request.provider,
-      model:
-        request.provider === "minimax"
-          ? request.model
-          : settings.comfy.workflowName,
-      label: request.label,
-      prompt: request.prompt,
-      params: {
-        clipKey: request.clipKey,
-        durationSeconds: request.durationSeconds,
-        ratio: request.ratio,
-        resolution: request.resolution,
-        generateAudio: request.generateAudio,
-        quality: request.quality,
+  const idempotencyKey = input.requestId ? `render:${input.requestId}` : null;
+  let render: { id: string };
+  try {
+    render = await prisma.videoRender.create({
+      data: {
+        idempotencyKey,
+        projectId: item.projectId,
+        contentItemId: item.id,
+        actorUserId: input.userId,
+        provider: request.provider,
+        model:
+          request.provider === "minimax"
+            ? request.model
+            : settings.comfy.workflowName,
+        label: request.label,
+        prompt: request.prompt,
+        params: {
+          clipKey: request.clipKey,
+          durationSeconds: request.durationSeconds,
+          ratio: request.ratio,
+          resolution: request.resolution,
+          generateAudio: request.generateAudio,
+          quality: request.quality,
+        },
+        estimatedCostUsd:
+          request.provider === "minimax"
+            ? estimateMiniMaxCost(
+                request.model,
+                request.resolution,
+                request.durationSeconds,
+              )
+            : 0,
       },
-      estimatedCostUsd:
-        request.provider === "minimax"
-          ? estimateMiniMaxCost(
-              request.model,
-              request.resolution,
-              request.durationSeconds,
-            )
-          : 0,
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    });
+  } catch (error) {
+    if (!idempotencyKey || !isUniqueViolation(error)) throw error;
+    const existing = await prisma.videoRender.findUnique({
+      where: {
+        projectId_idempotencyKey: { projectId: item.projectId, idempotencyKey },
+      },
+      select: { id: true },
+    });
+    if (!existing) throw error;
+    return { ok: true, value: { id: existing.id, repeated: true } };
+  }
   void driveRender(prisma, render.id);
-  return { ok: true, value: { id: render.id } };
+  return { ok: true, value: { id: render.id, repeated: false } };
 }
 
 async function fail(prisma: PrismaClient, id: string, message: string) {
-  await prisma.videoRender.update({
-    where: { id },
+  await prisma.videoRender.updateMany({
+    where: { id, status: { in: ["QUEUED", "RUNNING"] } },
     data: {
       status: "FAILED",
       errorMessage: message.slice(0, 1000),
@@ -165,10 +193,18 @@ export async function driveRender(prisma: PrismaClient, id: string) {
           }),
         );
       }
-      await prisma.videoRender.update({
-        where: { id },
+      const started = await prisma.videoRender.updateMany({
+        where: { id, status: "QUEUED" },
         data: { status: "RUNNING", providerTaskId: taskId },
       });
+      if (started.count === 0) {
+        // Cancelled while submitting: keep the task id for the record.
+        await prisma.videoRender.updateMany({
+          where: { id, providerTaskId: null },
+          data: { providerTaskId: taskId },
+        });
+        return;
+      }
     }
     const started = Date.now();
     const limit =
@@ -198,8 +234,8 @@ export async function driveRender(prisma: PrismaClient, id: string) {
           response,
           `renders/${render.projectId}/${id}.${extension.toLocaleLowerCase()}`,
         );
-        await prisma.videoRender.update({
-          where: { id },
+        const done = await prisma.videoRender.updateMany({
+          where: { id, status: "RUNNING" },
           data: {
             status: "SUCCEEDED",
             outputFile: saved.file,
@@ -207,6 +243,8 @@ export async function driveRender(prisma: PrismaClient, id: string) {
             completedAt: new Date(),
           },
         });
+        // Cancelled meanwhile: no result is kept for a cancelled render.
+        if (done.count === 0) await rm(mediaPath(saved.file), { force: true });
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));

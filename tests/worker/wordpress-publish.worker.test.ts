@@ -2,6 +2,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PrismaClient } from "../../src/generated/prisma/client";
+import {
+  createOwnProject,
+  type OwnProject,
+} from "../support/own-project-fixture";
 
 vi.mock("server-only", () => ({}));
 
@@ -50,17 +54,15 @@ function fakeWordPress() {
 describe("publishing to WordPress", () => {
   let itemId: string;
   let userId: string;
+  let fixture: OwnProject;
   const wp = fakeWordPress();
 
   beforeAll(async () => {
     vi.stubGlobal("fetch", wp.fetchMock);
-    const item = await prisma.contentItem.findFirstOrThrow({
-      where: { projectId: "phase2-success", module: "SOCIAL" },
-      include: { project: true },
-      orderBy: { createdAt: "asc" },
-    });
-    itemId = item.id;
-    userId = item.project.userId;
+    fixture = await createOwnProject(prisma, "wordpress-worker");
+    const item = { id: fixture.socialItemId };
+    itemId = fixture.socialItemId;
+    userId = fixture.userId;
     // Reruns against the same database start from a clean slate.
     await prisma.wordPressPublication.deleteMany({
       where: { contentItemId: item.id },
@@ -88,6 +90,7 @@ describe("publishing to WordPress", () => {
 
   afterAll(async () => {
     vi.unstubAllGlobals();
+    await fixture.remove();
     await prisma.$disconnect();
   });
 

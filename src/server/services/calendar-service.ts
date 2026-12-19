@@ -14,6 +14,7 @@ import { getPrisma } from "@/server/db/prisma";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
 import { createPhase2Repository } from "@/server/repositories/phase-2-repository";
 import { saveManualContentVersion } from "@/server/services/content-version-service";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type CalendarError = {
   code: "NOT_FOUND" | "VALIDATION" | "CONFLICT";
@@ -176,39 +177,45 @@ export async function queueCalendarGeneration(input: {
     ]),
   });
   const idempotencyKey = `calendar:${project.currentBrandProfileVersionId}:${project.brief.revision}:${batchKey}`;
-  const job = await prisma.generationJob.upsert({
-    where: {
-      projectId_idempotencyKey: { projectId: project.id, idempotencyKey },
-    },
-    update: {},
-    create: {
-      projectId: project.id,
-      scopeType: "MODULE",
-      scopeId: projectModule.id,
-      module: "CALENDAR",
-      status: "QUEUED",
-      ...getNewJobGenerationConfiguration({
-        promptKey: `calendar.${settings.data.calendarType.toLocaleLowerCase()}.generation`,
-        briefRevision: project.brief.revision,
+  const briefRevision = project.brief.revision;
+  const job = await createJobOnce(
+    prisma,
+    { projectId: project.id, idempotencyKey },
+    () =>
+      prisma.generationJob.upsert({
+        where: {
+          projectId_idempotencyKey: { projectId: project.id, idempotencyKey },
+        },
+        update: {},
+        create: {
+          projectId: project.id,
+          scopeType: "MODULE",
+          scopeId: projectModule.id,
+          module: "CALENDAR",
+          status: "QUEUED",
+          ...getNewJobGenerationConfiguration({
+            promptKey: `calendar.${settings.data.calendarType.toLocaleLowerCase()}.generation`,
+            briefRevision: briefRevision,
+          }),
+          idempotencyKey,
+          request: {
+            kind: "CALENDAR_MODULE",
+            batchKey,
+            briefRevision: briefRevision,
+            brandProfileVersionId: project.currentBrandProfileVersionId,
+            settings: settings.data,
+            sources: capturedSources,
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: jobSteps.map(([key, label], ordinal) => ({
+              key,
+              label,
+              ordinal,
+            })),
+          },
+        },
       }),
-      idempotencyKey,
-      request: {
-        kind: "CALENDAR_MODULE",
-        batchKey,
-        briefRevision: project.brief.revision,
-        brandProfileVersionId: project.currentBrandProfileVersionId,
-        settings: settings.data,
-        sources: capturedSources,
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: jobSteps.map(([key, label], ordinal) => ({
-          key,
-          label,
-          ordinal,
-        })),
-      },
-    },
-  });
+  );
   await prisma.projectModule.update({
     where: { id: projectModule.id },
     data: { status: "GENERATING" },
@@ -275,46 +282,54 @@ export async function queueCalendarRegeneration(input: {
     ? `CALENDAR_${target.data.kind}_REGENERATE`
     : "CALENDAR_ITEM_REGENERATE";
   const idempotencyKey = `${kind}:${item.id}:${item.currentVersionId}:${JSON.stringify(target?.success ? target.data : "item")}:${item.project.currentBrandProfileVersionId}`;
-  const job = await prisma.generationJob.upsert({
-    where: {
-      projectId_idempotencyKey: { projectId: item.projectId, idempotencyKey },
-    },
-    update: {},
-    create: {
-      ...getNewJobGenerationConfiguration({
-        promptKey: `calendar.${snapshot.data.contentType.toLocaleLowerCase()}.generation`,
-        purpose:
-          target?.success && target.data.kind === "ENTRY"
-            ? "CALENDAR_ENTRY_REGENERATION"
-            : target?.success &&
-                ["WEEK", "MONTH", "CAMPAIGN"].includes(target.data.kind)
-              ? "CALENDAR_PERIOD_REGENERATION"
-              : "WHOLE_ITEM_REGENERATION",
+  const job = await createJobOnce(
+    prisma,
+    { projectId: item.projectId, idempotencyKey },
+    () =>
+      prisma.generationJob.upsert({
+        where: {
+          projectId_idempotencyKey: {
+            projectId: item.projectId,
+            idempotencyKey,
+          },
+        },
+        update: {},
+        create: {
+          ...getNewJobGenerationConfiguration({
+            promptKey: `calendar.${snapshot.data.contentType.toLocaleLowerCase()}.generation`,
+            purpose:
+              target?.success && target.data.kind === "ENTRY"
+                ? "CALENDAR_ENTRY_REGENERATION"
+                : target?.success &&
+                    ["WEEK", "MONTH", "CAMPAIGN"].includes(target.data.kind)
+                  ? "CALENDAR_PERIOD_REGENERATION"
+                  : "WHOLE_ITEM_REGENERATION",
+          }),
+          projectId: item.projectId,
+          scopeType: "CONTENT_ITEM",
+          scopeId: item.id,
+          module: "CALENDAR",
+          status: "QUEUED",
+          idempotencyKey,
+          request: {
+            kind,
+            itemId: item.id,
+            contentType: item.type,
+            expectedCurrentVersionId: item.currentVersionId,
+            brandProfileVersionId: item.project.currentBrandProfileVersionId,
+            currentSnapshot: snapshot.data,
+            ...(target?.success ? { target: target.data } : {}),
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: jobSteps.map(([key, label], ordinal) => ({
+              key,
+              label,
+              ordinal,
+            })),
+          },
+        },
       }),
-      projectId: item.projectId,
-      scopeType: "CONTENT_ITEM",
-      scopeId: item.id,
-      module: "CALENDAR",
-      status: "QUEUED",
-      idempotencyKey,
-      request: {
-        kind,
-        itemId: item.id,
-        contentType: item.type,
-        expectedCurrentVersionId: item.currentVersionId,
-        brandProfileVersionId: item.project.currentBrandProfileVersionId,
-        currentSnapshot: snapshot.data,
-        ...(target?.success ? { target: target.data } : {}),
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: jobSteps.map(([key, label], ordinal) => ({
-          key,
-          label,
-          ordinal,
-        })),
-      },
-    },
-  });
+  );
   return { ok: true, value: { jobId: job.id } };
 }
 

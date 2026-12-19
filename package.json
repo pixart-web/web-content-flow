@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:local-ai": "sh scripts/dev-local-ai.sh",
     "build": "next build",
     "build:desktop": "node scripts/build-desktop.mjs",
     "desktop:start": "pnpm build:desktop && electron dist/desktop",

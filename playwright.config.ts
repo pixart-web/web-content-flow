@@ -1,5 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// E2E_PORT lets a developer run the suite when 3000 is taken by another
+// project. CI leaves it unset and keeps 3000.
+const port = Number(process.env.E2E_PORT ?? 3000);
+if (!Number.isInteger(port) || port < 1 || port > 65_535)
+  throw new Error(
+    `E2E_PORT must be a port number, got "${process.env.E2E_PORT}".`,
+  );
+const origin = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -8,7 +17,7 @@ export default defineConfig({
   ...(process.env.CI ? { workers: 1 } : {}),
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: origin,
     trace: "on-first-retry",
     permissions: ["clipboard-read", "clipboard-write"],
   },
@@ -20,14 +29,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm dev",
-    url: "http://127.0.0.1:3000",
+    command: `pnpm dev --port ${port}`,
+    url: origin,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
       E2E_DEV_SERVER: "true",
-      NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
-      AUTH_URL: "http://127.0.0.1:3000",
+      NEXT_PUBLIC_APP_URL: origin,
+      AUTH_URL: origin,
       AUTH_SECRET: "playwright-secret-with-at-least-32-characters",
       DATABASE_URL:
         process.env.DATABASE_URL ??

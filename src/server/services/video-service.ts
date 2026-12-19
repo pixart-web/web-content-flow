@@ -13,6 +13,7 @@ import type { Result } from "@/lib/result/result";
 import { getPrisma } from "@/server/db/prisma";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
 import { createPhase2Repository } from "@/server/repositories/phase-2-repository";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type VideoError = {
   code: "NOT_FOUND" | "VALIDATION" | "CONFLICT" | "INTERNAL";
@@ -114,38 +115,48 @@ export async function queueVideoGeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      projectId: project.id,
-      scopeType: "MODULE",
-      scopeId: projectModule.id,
-      module: "VIDEO",
-      status: "QUEUED",
-      ...getNewJobGenerationConfiguration({
-        promptKey: "video.module.generation",
-        briefRevision: project.brief.revision,
-      }),
-      idempotencyKey,
-      request: {
-        kind: "VIDEO_MODULE",
-        batchKey,
-        briefRevision: project.brief.revision,
-        brandProfileVersionId: project.currentBrandProfileVersionId,
-        settings: settings.data,
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: [
-          { key: "prepare", label: "Preparing project context", ordinal: 0 },
-          { key: "plan", label: "Planning video concepts", ordinal: 1 },
-          {
-            key: "assets",
-            label: "Writing scripts and production assets",
-            ordinal: 2,
+  const briefRevision = project.brief.revision;
+  const job = await createJobOnce(
+    prisma,
+    { projectId: project.id, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          projectId: project.id,
+          scopeType: "MODULE",
+          scopeId: projectModule.id,
+          module: "VIDEO",
+          status: "QUEUED",
+          ...getNewJobGenerationConfiguration({
+            promptKey: "video.module.generation",
+            briefRevision: briefRevision,
+          }),
+          idempotencyKey,
+          request: {
+            kind: "VIDEO_MODULE",
+            batchKey,
+            briefRevision: briefRevision,
+            brandProfileVersionId: project.currentBrandProfileVersionId,
+            settings: settings.data,
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: [
+              {
+                key: "prepare",
+                label: "Preparing project context",
+                ordinal: 0,
+              },
+              { key: "plan", label: "Planning video concepts", ordinal: 1 },
+              {
+                key: "assets",
+                label: "Writing scripts and production assets",
+                ordinal: 2,
+              },
+            ],
           },
-        ],
-      },
-    },
-  });
+        },
+      }),
+  );
   await prisma.projectModule.update({
     where: { id: projectModule.id },
     data: { status: "GENERATING" },
@@ -205,38 +216,47 @@ export async function queueVideoRegeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      // A-19: regeneration follows the same real/mock configuration as
-      // generation; the executor records the exact prompt key it used.
-      ...getNewJobGenerationConfiguration({
-        promptKey: `video.${item.type.toLocaleLowerCase()}.generation`,
-        purpose:
-          input.target?.kind === "SCENE"
-            ? "SECTION_REGENERATION"
-            : input.target?.kind === "FIELD"
-              ? "FIELD_REGENERATION"
-              : "WHOLE_ITEM_REGENERATION",
+  const job = await createJobOnce(
+    prisma,
+    { projectId: item.projectId, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          // A-19: regeneration follows the same real/mock configuration as
+          // generation; the executor records the exact prompt key it used.
+          ...getNewJobGenerationConfiguration({
+            promptKey: `video.${item.type.toLocaleLowerCase()}.generation`,
+            purpose:
+              input.target?.kind === "SCENE"
+                ? "SECTION_REGENERATION"
+                : input.target?.kind === "FIELD"
+                  ? "FIELD_REGENERATION"
+                  : "WHOLE_ITEM_REGENERATION",
+          }),
+          projectId: item.projectId,
+          scopeType: "CONTENT_ITEM",
+          scopeId: item.id,
+          module: "VIDEO",
+          status: "QUEUED",
+          idempotencyKey,
+          request: {
+            kind,
+            itemId: item.id,
+            contentType: item.type,
+            expectedCurrentVersionId: item.currentVersionId,
+            brandProfileVersionId: item.project.currentBrandProfileVersionId,
+            ...(input.target ? { target: input.target } : {}),
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: steps.map(([key, label], ordinal) => ({
+              key,
+              label,
+              ordinal,
+            })),
+          },
+        },
       }),
-      projectId: item.projectId,
-      scopeType: "CONTENT_ITEM",
-      scopeId: item.id,
-      module: "VIDEO",
-      status: "QUEUED",
-      idempotencyKey,
-      request: {
-        kind,
-        itemId: item.id,
-        contentType: item.type,
-        expectedCurrentVersionId: item.currentVersionId,
-        brandProfileVersionId: item.project.currentBrandProfileVersionId,
-        ...(input.target ? { target: input.target } : {}),
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: steps.map(([key, label], ordinal) => ({ key, label, ordinal })),
-      },
-    },
-  });
+  );
   return { ok: true, value: { jobId: job.id } };
 }
 

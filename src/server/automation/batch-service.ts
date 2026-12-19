@@ -6,6 +6,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { BATCH_TYPES, type BatchType } from "@/domain/automation/automation";
 import { CopyGenerationRequestSchema } from "@/domain/copy/copy-schemas";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 const digest = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 12);
@@ -101,25 +102,32 @@ export async function enqueueTopicBatch(
         scenario: "success",
       } as Prisma.InputJsonValue;
     }
-    const job = await prisma.generationJob.upsert({
-      where: {
-        projectId_idempotencyKey: {
-          projectId: project.id,
-          idempotencyKey: common.idempotencyKey,
-        },
-      },
-      update: {},
-      create: {
-        ...getNewJobGenerationConfiguration({
-          promptKey,
-          ...(project.brief ? { briefRevision: project.brief.revision } : {}),
-          purpose: "ITEM_GENERATION",
+    const job = await createJobOnce(
+      prisma,
+      { projectId: project.id, idempotencyKey: common.idempotencyKey },
+      () =>
+        prisma.generationJob.upsert({
+          where: {
+            projectId_idempotencyKey: {
+              projectId: project.id,
+              idempotencyKey: common.idempotencyKey,
+            },
+          },
+          update: {},
+          create: {
+            ...getNewJobGenerationConfiguration({
+              promptKey,
+              ...(project.brief
+                ? { briefRevision: project.brief.revision }
+                : {}),
+              purpose: "ITEM_GENERATION",
+            }),
+            ...common,
+            request,
+            steps: { create: steps(label) },
+          },
         }),
-        ...common,
-        request,
-        steps: { create: steps(label) },
-      },
-    });
+    );
     jobIds.push(job.id);
   }
   return { jobIds, skipped: null };

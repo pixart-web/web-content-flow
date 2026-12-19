@@ -80,6 +80,7 @@ The seed refuses to run in production. These credentials are synthetic developme
 | Command                                                      | Purpose                                                                                                                |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`                                                   | Start development server                                                                                               |
+| `pnpm dev:local-ai`                                          | Dev server and worker generating with local Ollama (port 4398, never downloads models)                                 |
 | `pnpm build` / `pnpm start`                                  | Build and run production output                                                                                        |
 | `pnpm lint`                                                  | ESLint with zero warnings                                                                                              |
 | `pnpm typecheck`                                             | Strict TypeScript check                                                                                                |
@@ -91,7 +92,7 @@ The seed refuses to run in production. These credentials are synthetic developme
 | `pnpm test:integration`                                      | PostgreSQL repository/authorization tests                                                                              |
 | `pnpm test:worker`                                           | PostgreSQL generation-worker tests                                                                                     |
 | `pnpm test:coverage`                                         | V8 coverage report                                                                                                     |
-| `pnpm test:e2e`                                              | Playwright Chromium desktop/mobile smoke tests                                                                         |
+| `pnpm test:e2e`                                              | Playwright Chromium desktop/mobile smoke tests (`E2E_PORT` if 3000 is taken)                                           |
 | `pnpm test:a11y`                                             | Axe smoke on desktop and mobile projects                                                                               |
 | `pnpm tokens:check`                                          | Verify canonical token integration                                                                                     |
 | `pnpm prisma:generate`                                       | Generate the Prisma client                                                                                             |
@@ -129,7 +130,7 @@ Start with the [Product Index](docs/00-product-index.md), [Design Index](docs/de
 
 ## Generation modes
 
-Mock mode supports every implemented module without an AI key or network call. Real text generation is opt-in through the OpenAI adapter and the same schemas, jobs, provenance, quotas, and immutable versions. Run `pnpm worker` beside `pnpm dev`.
+Mock mode supports every implemented module without an AI key or network call. Real text generation is opt-in, through the local runtime (Ollama) or the OpenAI adapter, with the same schemas, jobs, provenance, quotas, and immutable versions. Run `pnpm worker` beside `pnpm dev`, or use `pnpm dev:local-ai`, which starts both with the local model the desktop app uses.
 
 ## Current limitations
 

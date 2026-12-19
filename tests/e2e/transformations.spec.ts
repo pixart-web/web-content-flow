@@ -32,15 +32,25 @@ test("queues a translation as a new version and blocks a second run", async ({
     ),
   ).toBeVisible();
   await page.reload();
-  await expect(
-    panel.getByText(
-      /Last run:.*Translated into Portuguese \(Portugal\).*in progress/,
-    ),
-  ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Transform" })).toBeDisabled();
-  await expect(
-    panel.getByText("A transformation is running on this item."),
-  ).toBeVisible();
+  // A fast worker may finish before the reload, so either state is valid.
+  // The refusal of a second run is asserted deterministically in
+  // tests/integration/content-transformation.integration.test.ts.
+  const lastRun = panel.getByText(
+    /Last run:.*Translated into Portuguese \(Portugal\).*(in progress|done)/,
+  );
+  await expect(lastRun).toBeVisible();
+  if (/in progress/.test((await lastRun.textContent()) ?? "")) {
+    await expect(
+      panel.getByRole("button", { name: "Transform" }),
+    ).toBeDisabled();
+    await expect(
+      panel.getByText("A transformation is running on this item."),
+    ).toBeVisible();
+  }
+  await expect(panel.getByText(/Last run:.*· done/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(panel.getByRole("button", { name: "Transform" })).toBeEnabled();
 });
 
 test("market adaptation needs a market", async ({ page }) => {

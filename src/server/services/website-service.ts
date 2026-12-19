@@ -11,6 +11,7 @@ import {
 import { getPrisma } from "@/server/db/prisma";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
 import { createPhase2Repository } from "@/server/repositories/phase-2-repository";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type WebsiteError = {
   code: "NOT_FOUND" | "VALIDATION" | "INTERNAL";
@@ -113,40 +114,46 @@ export async function queueWebsiteGeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      projectId: project.id,
-      scopeType: "MODULE",
-      scopeId: projectModule.id,
-      module: "WEBSITE",
-      status: "QUEUED",
-      ...getNewJobGenerationConfiguration({
-        promptKey: "website.module.generation",
-        briefRevision: project.brief.revision,
+  const briefRevision = project.brief.revision;
+  const job = await createJobOnce(
+    prisma,
+    { projectId: project.id, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          projectId: project.id,
+          scopeType: "MODULE",
+          scopeId: projectModule.id,
+          module: "WEBSITE",
+          status: "QUEUED",
+          ...getNewJobGenerationConfiguration({
+            promptKey: "website.module.generation",
+            briefRevision: briefRevision,
+          }),
+          idempotencyKey,
+          request: {
+            kind: "WEBSITE_MODULE",
+            brandProfileVersionId: project.currentBrandProfileVersionId,
+            briefRevision: briefRevision,
+            settings: settings.data,
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: [
+              {
+                key: "prepare",
+                label: "Preparing website page jobs",
+                ordinal: 0,
+              },
+              {
+                key: "pages",
+                label: "Generating selected pages",
+                ordinal: 1,
+              },
+            ],
+          },
+        },
       }),
-      idempotencyKey,
-      request: {
-        kind: "WEBSITE_MODULE",
-        brandProfileVersionId: project.currentBrandProfileVersionId,
-        briefRevision: project.brief.revision,
-        settings: settings.data,
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: [
-          {
-            key: "prepare",
-            label: "Preparing website page jobs",
-            ordinal: 0,
-          },
-          {
-            key: "pages",
-            label: "Generating selected pages",
-            ordinal: 1,
-          },
-        ],
-      },
-    },
-  });
+  );
   await prisma.projectModule.update({
     where: { id: projectModule.id },
     data: { status: "GENERATING" },
@@ -195,38 +202,43 @@ export async function queueWebsitePageRegeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      // A-19: regeneration follows the same real/mock configuration as
-      // generation; the executor records the exact prompt key it used.
-      ...getNewJobGenerationConfiguration({
-        promptKey: "website.module.generation",
-        purpose: input.sectionId
-          ? "SECTION_REGENERATION"
-          : "WHOLE_ITEM_REGENERATION",
+  const job = await createJobOnce(
+    prisma,
+    { projectId: item.projectId, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          // A-19: regeneration follows the same real/mock configuration as
+          // generation; the executor records the exact prompt key it used.
+          ...getNewJobGenerationConfiguration({
+            promptKey: "website.module.generation",
+            purpose: input.sectionId
+              ? "SECTION_REGENERATION"
+              : "WHOLE_ITEM_REGENERATION",
+          }),
+          projectId: item.projectId,
+          scopeType: input.sectionId ? "CONTENT_SECTION" : "CONTENT_ITEM",
+          scopeId: item.id,
+          module: "WEBSITE",
+          status: "QUEUED",
+          idempotencyKey,
+          request: {
+            kind,
+            itemId: item.id,
+            expectedCurrentVersionId: item.currentVersionId,
+            brandProfileVersionId: item.project.currentBrandProfileVersionId,
+            ...(input.sectionId ? { sectionId: input.sectionId } : {}),
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: steps.map(([key, label], ordinal) => ({
+              key,
+              label,
+              ordinal,
+            })),
+          },
+        },
       }),
-      projectId: item.projectId,
-      scopeType: input.sectionId ? "CONTENT_SECTION" : "CONTENT_ITEM",
-      scopeId: item.id,
-      module: "WEBSITE",
-      status: "QUEUED",
-      idempotencyKey,
-      request: {
-        kind,
-        itemId: item.id,
-        expectedCurrentVersionId: item.currentVersionId,
-        brandProfileVersionId: item.project.currentBrandProfileVersionId,
-        ...(input.sectionId ? { sectionId: input.sectionId } : {}),
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: steps.map(([key, label], ordinal) => ({
-          key,
-          label,
-          ordinal,
-        })),
-      },
-    },
-  });
+  );
   return { ok: true, value: { jobId: job.id } };
 }
 

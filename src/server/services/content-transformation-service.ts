@@ -11,6 +11,7 @@ import {
 import type { Result } from "@/lib/result/result";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
 import { getPrisma } from "@/server/db/prisma";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type TransformationError = {
   code: "NOT_FOUND" | "VALIDATION" | "CONFLICT";
@@ -92,43 +93,52 @@ export async function queueContentTransformation(input: {
     };
   const transformation: TransformationRequest = parsed.data;
   const idempotencyKey = `CONTENT_TRANSFORM:${item.id}:${item.currentVersionId}:${JSON.stringify(transformation)}`;
-  const job = await prisma.generationJob.upsert({
-    where: {
-      projectId_idempotencyKey: { projectId: item.projectId, idempotencyKey },
-    },
-    update: {},
-    create: {
-      ...getNewJobGenerationConfiguration({
-        promptKey: transformPromptKey(
-          item.module,
-          item.type,
-          item.currentVersion.snapshot,
-        ),
-        purpose: "WHOLE_ITEM_REGENERATION",
+  const promptKey = transformPromptKey(
+    item.module,
+    item.type,
+    item.currentVersion.snapshot,
+  );
+  const job = await createJobOnce(
+    prisma,
+    { projectId: item.projectId, idempotencyKey },
+    () =>
+      prisma.generationJob.upsert({
+        where: {
+          projectId_idempotencyKey: {
+            projectId: item.projectId,
+            idempotencyKey,
+          },
+        },
+        update: {},
+        create: {
+          ...getNewJobGenerationConfiguration({
+            promptKey,
+            purpose: "WHOLE_ITEM_REGENERATION",
+          }),
+          projectId: item.projectId,
+          scopeType: "CONTENT_ITEM",
+          scopeId: item.id,
+          module: item.module,
+          status: "QUEUED",
+          idempotencyKey,
+          request: {
+            kind: "CONTENT_TRANSFORM",
+            itemId: item.id,
+            expectedCurrentVersionId: item.currentVersionId,
+            brandProfileVersionId: item.project.currentBrandProfileVersionId,
+            actorUserId: input.userId,
+            transformation,
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: steps.map(([key, label], index) => ({
+              key,
+              label,
+              ordinal: index,
+            })),
+          },
+        },
       }),
-      projectId: item.projectId,
-      scopeType: "CONTENT_ITEM",
-      scopeId: item.id,
-      module: item.module,
-      status: "QUEUED",
-      idempotencyKey,
-      request: {
-        kind: "CONTENT_TRANSFORM",
-        itemId: item.id,
-        expectedCurrentVersionId: item.currentVersionId,
-        brandProfileVersionId: item.project.currentBrandProfileVersionId,
-        actorUserId: input.userId,
-        transformation,
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: steps.map(([key, label], index) => ({
-          key,
-          label,
-          ordinal: index,
-        })),
-      },
-    },
-  });
+  );
   return { ok: true, value: { jobId: job.id, projectId: item.projectId } };
 }
 

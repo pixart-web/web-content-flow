@@ -13,6 +13,7 @@ import type { Result } from "@/lib/result/result";
 import { getPrisma } from "@/server/db/prisma";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
 import { createPhase2Repository } from "@/server/repositories/phase-2-repository";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type SocialError = {
   code: "NOT_FOUND" | "VALIDATION" | "CONFLICT" | "INTERNAL";
@@ -116,38 +117,44 @@ export async function queueSocialGeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      projectId: project.id,
-      scopeType: "MODULE",
-      scopeId: projectModule.id,
-      module: "SOCIAL",
-      status: "QUEUED",
-      ...getNewJobGenerationConfiguration({
-        promptKey: "social.module.generation",
-        briefRevision: project.brief.revision,
-      }),
-      idempotencyKey,
-      request: {
-        kind: "SOCIAL_MODULE",
-        batchKey,
-        briefRevision: project.brief.revision,
-        brandProfileVersionId: project.currentBrandProfileVersionId,
-        settings: settings.data,
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: [
-          {
-            key: "prepare",
-            label: "Preparing project context",
-            ordinal: 0,
+  const briefRevision = project.brief.revision;
+  const job = await createJobOnce(
+    prisma,
+    { projectId: project.id, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          projectId: project.id,
+          scopeType: "MODULE",
+          scopeId: projectModule.id,
+          module: "SOCIAL",
+          status: "QUEUED",
+          ...getNewJobGenerationConfiguration({
+            promptKey: "social.module.generation",
+            briefRevision: briefRevision,
+          }),
+          idempotencyKey,
+          request: {
+            kind: "SOCIAL_MODULE",
+            batchKey,
+            briefRevision: briefRevision,
+            brandProfileVersionId: project.currentBrandProfileVersionId,
+            settings: settings.data,
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: [
+              {
+                key: "prepare",
+                label: "Preparing project context",
+                ordinal: 0,
+              },
+              { key: "plan", label: "Planning Social content", ordinal: 1 },
+              { key: "items", label: "Creating Social items", ordinal: 2 },
+            ],
           },
-          { key: "plan", label: "Planning Social content", ordinal: 1 },
-          { key: "items", label: "Creating Social items", ordinal: 2 },
-        ],
-      },
-    },
-  });
+        },
+      }),
+  );
   await prisma.projectModule.update({
     where: { id: projectModule.id },
     data: { status: "GENERATING" },
@@ -220,39 +227,44 @@ export async function queueSocialRegeneration(input: {
     },
   });
   if (existing) return { ok: true, value: { jobId: existing.id } };
-  const job = await prisma.generationJob.create({
-    data: {
-      // A-19: regeneration follows the same real/mock configuration as
-      // generation; the executor records the exact prompt key it used.
-      ...getNewJobGenerationConfiguration({
-        promptKey: `social.${item.type.toLocaleLowerCase()}.generation`,
-        purpose: input.target
-          ? "FIELD_REGENERATION"
-          : "WHOLE_ITEM_REGENERATION",
+  const job = await createJobOnce(
+    prisma,
+    { projectId: item.projectId, idempotencyKey },
+    () =>
+      prisma.generationJob.create({
+        data: {
+          // A-19: regeneration follows the same real/mock configuration as
+          // generation; the executor records the exact prompt key it used.
+          ...getNewJobGenerationConfiguration({
+            promptKey: `social.${item.type.toLocaleLowerCase()}.generation`,
+            purpose: input.target
+              ? "FIELD_REGENERATION"
+              : "WHOLE_ITEM_REGENERATION",
+          }),
+          projectId: item.projectId,
+          scopeType: "CONTENT_ITEM",
+          scopeId: item.id,
+          module: "SOCIAL",
+          status: "QUEUED",
+          idempotencyKey,
+          request: {
+            kind,
+            itemId: item.id,
+            contentType: item.type,
+            expectedCurrentVersionId: item.currentVersionId,
+            brandProfileVersionId: item.project.currentBrandProfileVersionId,
+            ...(input.target ? { target: input.target } : {}),
+          } as Prisma.InputJsonValue,
+          steps: {
+            create: itemSteps.map(([key, label], ordinal) => ({
+              key,
+              label,
+              ordinal,
+            })),
+          },
+        },
       }),
-      projectId: item.projectId,
-      scopeType: "CONTENT_ITEM",
-      scopeId: item.id,
-      module: "SOCIAL",
-      status: "QUEUED",
-      idempotencyKey,
-      request: {
-        kind,
-        itemId: item.id,
-        contentType: item.type,
-        expectedCurrentVersionId: item.currentVersionId,
-        brandProfileVersionId: item.project.currentBrandProfileVersionId,
-        ...(input.target ? { target: input.target } : {}),
-      } as Prisma.InputJsonValue,
-      steps: {
-        create: itemSteps.map(([key, label], ordinal) => ({
-          key,
-          label,
-          ordinal,
-        })),
-      },
-    },
-  });
+  );
   return { ok: true, value: { jobId: job.id } };
 }
 

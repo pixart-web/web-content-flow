@@ -2,6 +2,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PrismaClient } from "../../src/generated/prisma/client";
+import {
+  createOwnProject,
+  type OwnProject,
+} from "../support/own-project-fixture";
 
 vi.mock("server-only", () => ({}));
 
@@ -11,7 +15,8 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
-const projectId = "phase2-success";
+let fixture: OwnProject;
+let projectId: string;
 let userId: string;
 let itemId: string;
 
@@ -28,24 +33,14 @@ async function clean() {
 }
 
 beforeAll(async () => {
-  const project = await prisma.project.findUniqueOrThrow({
-    where: { id: projectId },
-  });
-  userId = project.userId;
-  const item = await prisma.contentItem.findFirstOrThrow({
-    where: { projectId, module: "COPY", NOT: { type: "FOUNDATION_COPY" } },
-    orderBy: { createdAt: "asc" },
-  });
-  itemId = item.id;
+  fixture = await createOwnProject(prisma, "automation-worker");
+  ({ projectId, userId, copyItemId: itemId } = fixture);
   await clean();
-  await prisma.contentItem.update({
-    where: { id: itemId },
-    data: { status: "DRAFT", dueDate: null },
-  });
 });
 
 afterAll(async () => {
   await clean();
+  await fixture.remove();
   await prisma.$disconnect();
 });
 

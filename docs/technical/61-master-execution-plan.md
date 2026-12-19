@@ -35,15 +35,15 @@ Este documento passa a ser o roadmap oficial do WCF. O [57](57-feature-gap-analy
 | | Concluídas (C) | Parciais ou em validação (V) | Planeadas ou por desenvolver (P) |
 |---|---|---|---|
 | Plano de 13/12 (histórico) | 0 (1 em curso) | 8 | 31 |
-| **Verificado a 15/12** | **2** ✅ (01 e 02, PR #94) | **18** 🟡 | **20** ⏳ |
+| **Verificado a 15/12** | **2** ✅ (01 e 02, PR #94) | **19** 🟡 | **19** ⏳ |
 
-**Fases concluídas: 2/40.** Contam a partir do merge do PR #94.
+**Fases concluídas: 2/40** (desde o merge do PR #94). **Percentagem por critérios verificáveis:** 30% em média; o valor de cada fase e o método estão no [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md#2-percentagem-real-de-cada-uma-das-40-fases). A percentagem conta critérios provados, não esforço.
 
 **Diferenças em relação ao histórico:**
 
 - **12 (AI Image Generation) e 24 (Nulls Integration):** estavam em "V", mas não têm código no WCF. Passam a ⏳.
 - **37 (Kiko Autopilot):** estava em "V". O WCF tem agendador e agentes próprios, mas não há integração com o Kiko. Passa a 🟡.
-- **Fases "P" com código parcial:** 04, 07, 18, 19, 20, 28, 29, 33, 34, 35, 38, 39 e 40 já têm código que serve parte da entrega. Passam a 🟡.
+- **Fases "P" com código parcial:** 04, 07, 18, 19, 20, 28, 29, 33, 34, 35, 36, 38, 39 e 40 já têm código que serve parte da entrega. Passam a 🟡.
 
 ## 3. Contratos partilhados
 
@@ -137,7 +137,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 |---|---|---|---|---|---|
 | 34 | Advertising Studio | 11 20 | Gerar uma campanha em dois formatos e impedir a exportação com texto cortado | P | 🟡 **Existe:** a copy de anúncios para Google, Meta e LinkedIn, o plano de campanha e o A/B. **Falta:** os formatos visuais (fase 11) |
 | 35 | Social & Faceless Studio | 28 34 | Montar um vídeo vertical com voz e legendas e validar margens | P | 🟡 **Existe:** posts para seis redes com mockup, e guiões de Reels e Shorts. **Falta:** voz (fase 25) e margens seguras |
-| 36 | Email Marketing & CRM | 06 | Simular um envio e excluir contactos sem consentimento ou com opt-out | P | ⏳ Só há a copy de email e de newsletter. Não há contactos nem consentimento |
+| 36 | Email Marketing & CRM | 06 | Simular um envio e excluir contactos sem consentimento ou com opt-out | P | 🟡 Só há a copy de email e de newsletter (25%). Não há contactos, consentimento nem envio simulado |
 | 37 | Kiko Autopilot | 35 36 | Agendar uma campanha aprovada e repetir um evento sem duplicar a publicação simulada | V | 🟡 **Existe no WCF:** agendador, regras e agentes, e a publicação WordPress que atualiza o mesmo post em vez de o duplicar (`tests/worker/wordpress-publish.worker.test.ts`: "updates the same post when publishing…"). **Falta:** a integração com o Kiko (ADR-076, D-5) |
 | 38 | Analytics & Business Intelligence | 37 | Reconciliar métricas com dados conhecidos e excluir eventos repetidos | P | 🟡 **Existe:** o Insights com dados internos e comparação de períodos (`src/domain/insights/periods.test.ts`). **Falta:** os dados externos |
 
@@ -171,12 +171,13 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | D-6 | Contrato de alojamento Servon | Fase 33 (WS-A5) | Adaptador separado do WordPress, com prévia, ativação e reversão sem DNS real |
 | D-7 | Fazer o merge do PR #94 antes de novas fases | A ronda 2 e esta auditoria estão nesse ramo | Merge com o CI verde, e depois as fases novas a partir do `main` |
 
-## 8. Próximo passo proposto
+## 8. Ordem de execução (decidida pelo dono a 15/12)
 
-1. **Commit e merge:** commit desta integração e merge do PR #94 (D-7).
-2. **Contratos persistidos (com D-2):**
-   - migration aditiva das revisões de ativos;
-   - testes da fase 05 (importar, versionar, restaurar, recusar outro cliente);
-   - teste entre Studios com dados reais.
-3. **Ligar o guião ao Cinema Studio:** converter o guião atual num documento Cinema (fase 18), sem interface nova.
-4. **Antes de qualquer funcionalidade visual:** as decisões D-1, D-3 e D-4.
+| Prioridade | Trabalho | Estado |
+|---|---|---|
+| 1 | Auditoria técnica completa | ✅ [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md) |
+| 2 | Estabilização das funcionalidades existentes | Concluída a 19/12: I-4, I-7, I-8 e I-9 corrigidos, e a app desktop instalada e a arrancar ([relatório §11](../audits/2026-12-15-relatorio-tecnico.md#11-estabilização-feita-a-1812)) |
+| 3 | Arquitetura paralela dos dois Studios | CS-A1 e WS-A1 feitos. A persistência depende da D-2 |
+| 4 | Conclusão da Etapa I (03, 04, 05) | Depende da D-2 e da D-3 |
+| 5 | Desenvolvimento sequencial das restantes etapas | Depende das decisões D-1 a D-6 |
+| 6 | Testes integrados e comercialização | Fase 40 e validação final (§6) |

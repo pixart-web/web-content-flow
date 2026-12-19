@@ -15,6 +15,7 @@ import {
 } from "@/domain/repurpose/repurpose";
 import type { Result } from "@/lib/result/result";
 import { getNewJobGenerationConfiguration } from "@/server/ai/job-configuration";
+import { createJobOnce } from "@/server/services/job-idempotency";
 
 type RepurposeError = { code: "NOT_FOUND" | "VALIDATION"; message: string };
 
@@ -85,42 +86,50 @@ export async function repurposeContent(
       : (["LINKEDIN", "INSTAGRAM"] as const);
     for (const [index, platform] of platforms.entries()) {
       const itemKey = `repurpose-${digest([item.currentVersion.id, contentType, platform])}`;
-      const job = await prisma.generationJob.upsert({
-        where: {
-          projectId_idempotencyKey: {
-            projectId: project.id,
-            idempotencyKey: `repurpose:${itemKey}`,
-          },
-        },
-        update: {},
-        create: {
-          ...getNewJobGenerationConfiguration({
-            promptKey: `social.${contentType.toLocaleLowerCase()}.generation`,
-            ...(project.brief ? { briefRevision: project.brief.revision } : {}),
-            purpose: "ITEM_GENERATION",
+      const idempotencyKey = `repurpose:${itemKey}`;
+      const job = await createJobOnce(
+        prisma,
+        { projectId: project.id, idempotencyKey },
+        () =>
+          prisma.generationJob.upsert({
+            where: {
+              projectId_idempotencyKey: {
+                projectId: project.id,
+                idempotencyKey,
+              },
+            },
+            update: {},
+            create: {
+              ...getNewJobGenerationConfiguration({
+                promptKey: `social.${contentType.toLocaleLowerCase()}.generation`,
+                ...(project.brief
+                  ? { briefRevision: project.brief.revision }
+                  : {}),
+                purpose: "ITEM_GENERATION",
+              }),
+              projectId: project.id,
+              scopeType: "CONTENT_ITEM",
+              scopeId: itemKey,
+              module: "SOCIAL",
+              status: "QUEUED",
+              idempotencyKey,
+              request: {
+                kind: "SOCIAL_ITEM_NEW",
+                itemKey,
+                contentType,
+                platform,
+                objective: "EDUCATION",
+                ordinal: index + 1,
+                brandProfileVersionId: project.currentBrandProfileVersionId,
+                topic,
+                includeHashtags: true,
+                scenario: "success",
+                ...source,
+              } as Prisma.InputJsonValue,
+              steps: { create: steps("Creating Social item") },
+            },
           }),
-          projectId: project.id,
-          scopeType: "CONTENT_ITEM",
-          scopeId: itemKey,
-          module: "SOCIAL",
-          status: "QUEUED",
-          idempotencyKey: `repurpose:${itemKey}`,
-          request: {
-            kind: "SOCIAL_ITEM_NEW",
-            itemKey,
-            contentType,
-            platform,
-            objective: "EDUCATION",
-            ordinal: index + 1,
-            brandProfileVersionId: project.currentBrandProfileVersionId,
-            topic,
-            includeHashtags: true,
-            scenario: "success",
-            ...source,
-          } as Prisma.InputJsonValue,
-          steps: { create: steps("Creating Social item") },
-        },
-      });
+      );
       jobIds.push(job.id);
     }
   } else {
@@ -148,39 +157,47 @@ export async function repurposeContent(
       mockScenario: "success",
     });
     const itemKey = `repurpose-${digest([item.currentVersion.id, contentType])}`;
-    const job = await prisma.generationJob.upsert({
-      where: {
-        projectId_idempotencyKey: {
-          projectId: project.id,
-          idempotencyKey: `repurpose:${itemKey}`,
-        },
-      },
-      update: {},
-      create: {
-        ...getNewJobGenerationConfiguration({
-          promptKey: `copy.${contentType.toLocaleLowerCase()}.generation`,
-          ...(project.brief ? { briefRevision: project.brief.revision } : {}),
-          purpose: "ITEM_GENERATION",
+    const idempotencyKey = `repurpose:${itemKey}`;
+    const job = await createJobOnce(
+      prisma,
+      { projectId: project.id, idempotencyKey },
+      () =>
+        prisma.generationJob.upsert({
+          where: {
+            projectId_idempotencyKey: {
+              projectId: project.id,
+              idempotencyKey,
+            },
+          },
+          update: {},
+          create: {
+            ...getNewJobGenerationConfiguration({
+              promptKey: `copy.${contentType.toLocaleLowerCase()}.generation`,
+              ...(project.brief
+                ? { briefRevision: project.brief.revision }
+                : {}),
+              purpose: "ITEM_GENERATION",
+            }),
+            projectId: project.id,
+            scopeType: "CONTENT_ITEM",
+            scopeId: itemKey,
+            module: "COPY",
+            status: "QUEUED",
+            idempotencyKey,
+            request: {
+              kind: "COPY_ITEM_NEW",
+              itemKey,
+              contentType,
+              ordinal: 1,
+              settings,
+              brandProfileVersionId: project.currentBrandProfileVersionId,
+              scenario: "success",
+              ...source,
+            } as Prisma.InputJsonValue,
+            steps: { create: steps("Writing structured copy") },
+          },
         }),
-        projectId: project.id,
-        scopeType: "CONTENT_ITEM",
-        scopeId: itemKey,
-        module: "COPY",
-        status: "QUEUED",
-        idempotencyKey: `repurpose:${itemKey}`,
-        request: {
-          kind: "COPY_ITEM_NEW",
-          itemKey,
-          contentType,
-          ordinal: 1,
-          settings,
-          brandProfileVersionId: project.currentBrandProfileVersionId,
-          scenario: "success",
-          ...source,
-        } as Prisma.InputJsonValue,
-        steps: { create: steps("Writing structured copy") },
-      },
-    });
+    );
     jobIds.push(job.id);
   }
   await prisma.activityEvent.create({

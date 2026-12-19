@@ -35,9 +35,9 @@ Este documento passa a ser o roadmap oficial do WCF. O [57](57-feature-gap-analy
 | | Concluídas (C) | Parciais ou em validação (V) | Planeadas ou por desenvolver (P) |
 |---|---|---|---|
 | Plano de 13/12 (histórico) | 0 (1 em curso) | 8 | 31 |
-| **Verificado a 15/12** | **2** ✅ (01 e 02, PR #94) | **19** 🟡 | **19** ⏳ |
+| **Verificado a 19/12** | **3** ✅ (01 e 02, PR #94; 05, D-2) | **19** 🟡 | **18** ⏳ |
 
-**Fases concluídas: 2/40** (desde o merge do PR #94). **Percentagem por critérios verificáveis:** 30% em média; o valor de cada fase e o método estão no [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md#2-percentagem-real-de-cada-uma-das-40-fases). A percentagem conta critérios provados, não esforço.
+**Fases concluídas: 3/40.** **Percentagem por critérios verificáveis:** 33% em média (19/12); o valor de cada fase e o método estão no [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md#2-percentagem-real-de-cada-uma-das-40-fases). A percentagem conta critérios provados, não esforço.
 
 **Diferenças em relação ao histórico:**
 
@@ -76,7 +76,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | 02 | Local AI Runtime | 01 | Executar inferência sem rede e recuperar de um modelo em falta | V | ✅ **Aceitação aprovada a 15/12:** `pnpm ai:acceptance` (`scripts/check-local-runtime-acceptance.ts`). Usou o `gemma4:12b-it-qat` no Mac mini M4 de 32 GB, com todos os pedidos confinados ao loopback e zero bloqueados. Inferência a frio 14,6 s, a quente cerca de 6 s, pico de memória do Ollama 7,8 GB, disco livre 105 GB antes e depois. Um modelo em falta dá `model_missing` e um erro limpo, e a inferência seguinte recupera. Nenhum modelo descarregado. **Commit:** PR #94 |
 | 03 | Model Hub | 02 | Verificar versão, licença e hash antes de ativar um modelo e rejeitar um ficheiro alterado | V | 🟡 **Feito em `src/desktop/ai/model-catalog.ts` e `model-downloads.ts`:** licença aceite antes do download, digest fixo e rejeição de um digest diferente, comparação de versões. Os testes `model-downloads.test.ts` usam um Ollama simulado. **Falta:** a prova com um modelo real alterado, e pôr no catálogo os modelos de imagem e vídeo |
 | 04 | Creative Processing Engine | 02 | Cancelar uma tarefa e reiniciar a fila sem duplicar resultados | P | 🟡 **Texto:** `GenerationJob` com leases, cancelamento e idempotência (`tests/worker/generation-worker.worker.test.ts`: "allows only one acquisition and rejects the old owner"). **Vídeo:** `cancelRender`, sem idempotência. **Falta:** um motor comum para tarefas criativas (contrato `Job`, §3) |
-| 05 | Creative Library | 01 | Importar, versionar e restaurar um recurso sem o expor a outro cliente | V | 🟡 **Existe:** a importação de ativos com `sha256`, a deteção do tipo real e o isolamento pela conta dona. **Falta:** as revisões e o restauro de ativos (D-2) |
+| 05 | Creative Library | 01 | Importar, versionar e restaurar um recurso sem o expor a outro cliente | V | ✅ **Feito a 19/12 (D-2):** revisões imutáveis (`AssetRevision`), restauro como revisão nova e isolamento por conta, provados em `studio-persistence.integration.test.ts`. A interface das revisões ainda não existe |
 
 ### II · Inteligência e marca
 
@@ -106,7 +106,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 |---|---|---|---|---|---|
 | 18 | Storyboard & Script Studio | 06 CS-A1 | Converter um guião em três cenas e preservar as referências após reordenação | P | 🟡 **Existe:** guião, shot list e locução (`src/domain/video/`). **Novo a 15/12:** esquema CS-A1 com reordenação testada ([62](62-cinema-studio-architecture.md)). **Falta:** converter o guião em documento Cinema, e a persistência |
 | 19 | AI Video Generation | 12 18 CS-A3 | Gerar um plano curto e repetir uma falha sem perder o storyboard | P | 🟡 **Existe:** render por cena com ComfyUI (local) ou MiniMax (pago, opcional), com cancelamento e resoluções validadas (doc [58](58-video-studio-rendering.md)). **Falta:** o adaptador comum (CS-A3), e a fase 12 |
-| 20 | Cinema Studio | 19 CS-A2 CS-A4 CS-A5 | Montar e exportar três planos com áudio de teste sincronizado | P | 🟡 **Existe:** a montagem com ffmpeg (clips, áudio e legendas). **Falta:** a timeline em fotogramas, a escrita atómica e a sincronização em amostras (CS-A2, CS-A4, CS-A5) |
+| 20 | Cinema Studio | 19 CS-A2 CS-A4 CS-A5 | Montar e exportar três planos com áudio de teste sincronizado | P | 🟡 **Existe:** a montagem com ffmpeg (clips, áudio e legendas). **Existe também:** o modelo da timeline em fotogramas (CS-A2), sem persistência. **Falta:** a escrita atómica e a sincronização em amostras (CS-A2, CS-A4, CS-A5) |
 | 21 | Visual Effects Studio | 20 | Aplicar uma máscara animada e comparar os fotogramas inicial e final | P | ⏳ |
 | 22 | Motion Graphics & 3D | 20 | Renderizar um título com profundidade e validar posições em três instantes | P | ⏳ |
 | 23 | Character & Avatar Studio | 19 | Reutilizar uma personagem original em três planos e rever a continuidade visual | P | ⏳ |
@@ -125,8 +125,8 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 
 | Fase | Entrega | Depende de | Teste de aceitação | Hist. | Estado verificado e evidência |
 |---|---|---|---|---|---|
-| 29 | Website Intelligence | 06 10 WS-A1 | Gerar um mapa de páginas a partir do briefing e detetar ligações órfãs | P | 🟡 **Existe:** Website setup (páginas a partir do Brief) e a vista Sitemap. **Novo a 15/12:** esquema WS-A1 ([63](63-website-studio-architecture.md)). **Falta:** a deteção de órfãs |
-| 30 | Visual Website Builder | 29 WS-A2 WS-A3 | Editar e reabrir uma página em três larguras sem perder alterações | P | ⏳ É o antigo Experience Studio (D-1) |
+| 29 | Website Intelligence | 06 10 WS-A1 | Gerar um mapa de páginas a partir do briefing e detetar ligações órfãs | P | 🟡 **Existe:** Website setup (páginas a partir do Brief) e a vista Sitemap. **Novo a 15/12:** esquema WS-A1 ([63](63-website-studio-architecture.md)). **Falta:** a deteção de órfãs **Novo a 19/12:** o documento é persistido e versionado (D-2) |
+| 30 | Visual Website Builder | 29 WS-A2 WS-A3 | Editar e reabrir uma página em três larguras sem perder alterações | P | 🟡 **Existe:** o modelo WS-A2 (tema com tokens e revisões, cores herdadas ou locais), sem persistência. **Falta:** o editor (é o antigo Experience Studio, D-1) |
 | 31 | Premium Web Experiences | 30 | Testar animações originais com redução de movimento e navegação por teclado | P | ⏳ |
 | 32 | Commerce Studio | 30 | Simular uma encomenda com desconto e validar totais e stock após cancelamento | P | ⏳ |
 | 33 | Publishing, Hosting & SEO | 31 32 WS-A4 WS-A5 | Publicar em ambiente de teste, verificar metadados e repor a versão anterior | P | 🟡 **Existe:** publicação, agendamento, importação e sincronização WordPress, testadas num site real de teste a 08/12 (doc [60](60-wordpress-publishing.md)), e o SEO Studio. **Falta:** o alojamento (Servon), a ativação por revisão e a reversão |
@@ -164,7 +164,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | # | Decisão | Porque bloqueia | Proposta |
 |---|---|---|---|
 | D-1 | O plano novo levanta o "não implementar já o Experience Studio" para a etapa VI (WS-A3, fases 30 e 31)? | O editor visual é o antigo Experience Studio | Sim, mas só depois de WS-A1 e WS-A2 persistidos. Até lá, só esquemas |
-| D-2 | Persistência dos contratos: tabela aditiva de revisões de ativos (`AssetRevision`) e documentos Studio versionados. O `tenantId` é a conta dona (`User`) | Fases 05, 18, 29 e o teste entre Studios | Migration aditiva, sem tocar nos dados existentes. `tenantId` = conta, e o `Client` continua a ser um agrupamento |
+| D-2 | Persistência dos contratos: tabela aditiva de revisões de ativos (`AssetRevision`) e documentos Studio versionados. O `tenantId` é a conta dona (`User`) | Fases 05, 18, 29 e o teste entre Studios | Migration aditiva, sem tocar nos dados existentes. `tenantId` = conta, e o `Client` continua a ser um agrupamento ✅ **Aprovada a 19/12** e feita (migration `20261219100000_studio_persistence`) |
 | D-3 | Modelo de imagem local (FLUX.2 klein, SDXL ou outro) e verificação da licença | Fases 12 a 17 | Verificar a licença do `x/flux2-klein` que já está no Ollama partilhado antes de qualquer download novo |
 | D-4 | TTS local (Piper, Kokoro ou outro) e licença das vozes | Fases 25, 28 e 35 | Escolher um modelo com licença comercial e vozes autorizadas |
 | D-5 | Contrato WCF ↔ Kiko (ADR-076) | Fase 37 | API `/api/v1/` versionada e revalidação da aprovação antes de publicar |
@@ -177,7 +177,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 |---|---|---|
 | 1 | Auditoria técnica completa | ✅ [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md) |
 | 2 | Estabilização das funcionalidades existentes | Concluída a 19/12: I-4, I-7, I-8 e I-9 corrigidos, e a app desktop instalada e a arrancar ([relatório §11](../audits/2026-12-15-relatorio-tecnico.md#11-estabilização-feita-a-1812)) |
-| 3 | Arquitetura paralela dos dois Studios | CS-A1 e WS-A1 feitos. A persistência depende da D-2 |
-| 4 | Conclusão da Etapa I (03, 04, 05) | Depende da D-2 e da D-3 |
+| 3 | Arquitetura paralela dos dois Studios | ✅ 19/12: CS-A1, CS-A2, WS-A1 e WS-A2, com persistência (D-2) e o teste entre Studios provado na base de dados |
+| 4 | Conclusão da Etapa I (03, 04, 05) | 05 feita. Faltam a 03 (prova com um modelo real e catálogo multimodal, D-3) e a 04 (contrato `Job` persistido e idempotência do vídeo) |
 | 5 | Desenvolvimento sequencial das restantes etapas | Depende das decisões D-1 a D-6 |
 | 6 | Testes integrados e comercialização | Fase 40 e validação final (§6) |

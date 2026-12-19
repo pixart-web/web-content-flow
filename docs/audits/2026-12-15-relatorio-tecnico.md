@@ -18,16 +18,16 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 
 ## 2. Percentagem real de cada uma das 40 fases
 
-**Média simples das 40 fases: 30%.** Por etapa:
+**Média simples das 40 fases: 33%** (30% a 15/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, e as fases 05 e 29, com a persistência da D-2). Por etapa:
 
 | Etapa | Média |
 |---|---|
-| I · Fundação | 74% |
+| I · Fundação | 84% |
 | II · Inteligência e marca | 38% |
 | III · Design e imagem | 0% |
-| IV · Vídeo e cinema | 24% |
+| IV · Vídeo e cinema | 26% |
 | V · Áudio | 10% |
-| VI · Websites e comércio | 20% |
+| VI · Websites e comércio | 29% |
 | VII · Marketing e automação | 51% |
 | VIII · Autonomia e comercialização | 42% |
 
@@ -37,7 +37,7 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 | 02 Local AI Runtime | **100%** | ✓ inferência local · ✓ sem pedidos fora da máquina · ✓ recuperação de modelo em falta · ✓ sem downloads automáticos (`pnpm ai:acceptance`) |
 | 03 Model Hub | 60% | ✓ digest fixo por versão · ✓ licença aceite antes do download · ✓ ficheiro alterado rejeitado (teste com Ollama simulado) · ✗ prova com um modelo real alterado · ✗ catálogo de modelos de imagem, vídeo e voz |
 | 04 Creative Processing Engine | 60% | ✓ fila com leases e tentativas · ✓ cancelamento (texto e vídeo) · ✓ contrato `Job` definido · ✗ idempotência das tarefas de vídeo · ✗ motor comum persistido |
-| 05 Creative Library | 50% | ✓ importação com `sha256` e tipo real · ✓ isolamento por conta · ✗ revisões · ✗ restauro |
+| 05 Creative Library | **100%** | ✓ importação com `sha256` e tipo real · ✓ isolamento por conta · ✓ revisões imutáveis (`AssetRevision`, 19/12) · ✓ restauro como revisão nova. Prova ao nível do serviço; a interface das revisões ainda não existe |
 | 06 Company Intelligence | 60% | ✓ ingestão de txt, md, PDF, DOCX e WordPress · ✓ RAG isolado por projeto · ✓ perfil da marca a partir do Brief · ✗ facto associado à fonte · ✗ prova com duas empresas |
 | 07 Business & Marketing Strategy | 50% | ✓ plano de campanha · ✓ plano de testes A/B · ✗ plano de negócio por objetivo · ✗ aprovação bloqueada sem público ou indicador |
 | 08 Naming & Brand Strategy | 0% | ✗ geração de nomes · ✗ comparação pelo briefing · ✗ verificação de marca pendente · ✗ histórico |
@@ -52,7 +52,7 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 | 17 Print & Publishing | 0% | ✗ formatos de impressão · ✗ sangria · ✗ fontes embebidas · ✗ prova A4 |
 | 18 Storyboard & Script Studio | 60% | ✓ guião · ✓ shot list e locução · ✓ documento de cenas com IDs estáveis (CS-A1) · ✗ conversão do guião em cenas · ✗ persistência e reordenação na app |
 | 19 AI Video Generation | 67% | ✓ adaptador ComfyUI (local) · ✓ adaptador MiniMax (pago, opcional) · ✓ cancelamento · ✓ modelo, parâmetros e seed guardados · ✗ runtime local instalado nesta máquina · ✗ repetir uma falha sem perder o storyboard |
-| 20 Cinema Studio | 43% | ✓ montagem de clips · ✓ áudio · ✓ legendas como faixa · ✗ timeline em fotogramas · ✗ exportação atómica · ✗ sincronização em amostras · ✗ editor de montagem |
+| 20 Cinema Studio | 57% | ✓ montagem de clips · ✓ áudio · ✓ legendas como faixa · ✓ timeline em fotogramas (CS-A2, `src/domain/cinema/timeline.ts`) · ✗ exportação atómica · ✗ sincronização em amostras · ✗ editor de montagem |
 | 21 Visual Effects Studio | 0% | ✗ máscaras animadas · ✗ efeitos · ✗ comparação de fotogramas · ✗ exportação |
 | 22 Motion Graphics & 3D | 0% | ✗ títulos · ✗ profundidade · ✗ animação · ✗ validação de posições |
 | 23 Character & Avatar Studio | 0% | ✗ personagem original · ✗ reutilização · ✗ continuidade · ✗ revisão |
@@ -61,8 +61,8 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 | 26 Music Studio | 0% | ✗ geração · ✗ duração · ✗ proveniência · ✗ licença |
 | 27 Sound Design Studio | 0% | ✗ efeitos · ✗ mistura por pistas · ✗ deteção de saturação · ✗ exportação. A montagem só junta uma faixa de música |
 | 28 Transcription & Dubbing | 40% | ✓ legendas a partir do guião · ✓ faixa de legendas na montagem · ✗ transcrição · ✗ dobragem · ✗ limites por plano |
-| 29 Website Intelligence | 60% | ✓ páginas a partir do Brief · ✓ sitemap e navegação · ✓ documento de páginas (WS-A1) · ✗ deteção de ligações órfãs · ✗ persistência do documento |
-| 30 Visual Website Builder | 0% | ✗ WS-A2 · ✗ editor · ✗ três larguras · ✗ reabrir sem perder alterações |
+| 29 Website Intelligence | 80% | ✓ páginas a partir do Brief · ✓ sitemap e navegação · ✓ documento de páginas (WS-A1) · ✓ documento persistido e versionado (D-2, 19/12) · ✗ deteção de ligações órfãs |
+| 30 Visual Website Builder | 25% | ✓ WS-A2: tema com tokens e revisões, cores herdadas ou locais (`src/domain/website-studio/theme.ts`) · ✗ editor · ✗ três larguras · ✗ reabrir sem perder alterações |
 | 31 Premium Web Experiences | 0% | ✗ animações · ✗ redução de movimento · ✗ teclado · ✗ desempenho |
 | 32 Commerce Studio | 0% | ✗ catálogo · ✗ descontos · ✗ stock · ✗ cancelamento |
 | 33 Publishing, Hosting & SEO | 40% | ✓ publicação WordPress (site de teste) · ✓ metadados e SEO verificados · ✗ reposição da versão anterior · ✗ alojamento próprio · ✗ exportação HTML |
@@ -202,8 +202,8 @@ Num Mac de 16 GB, o texto Standard sozinho já ocupa metade da memória. O LF-19
 |---|---|---|---|
 | 1 | Auditoria técnica completa | Este relatório e a [auditoria da fase 01](2026-12-15-fase-01-auditoria.md) | ✅ |
 | 2 | Estabilização das funcionalidades existentes | ✓ corrida na criação de tarefas (I-4), em todos os serviços · ✓ E2E instável · ✓ testes do worker independentes (I-8) · ✓ porta do E2E configurável (I-9) · ✓ pré-visualização com IA local real (I-7) · ✓ app desktop instalada e a arrancar (falta o dono criar o perfil) | Concluída (§11) |
-| 3 | Arquitetura paralela dos dois Studios | CS-A1 e WS-A1 feitos. A seguir: persistência (D-2), CS-A2 e WS-A2, em paralelo | Depende da D-2 |
-| 4 | Conclusão da Etapa I | 03: prova com um modelo real e catálogo multimodal · 04: contrato `Job` persistido e idempotência do vídeo · 05: revisões e restauro de ativos | Depende da D-2 e da D-3 |
+| 3 | Arquitetura paralela dos dois Studios | CS-A1, CS-A2, WS-A1 e WS-A2 feitos. Persistência da D-2 feita a 19/12 (revisões de ativos e documentos Studio versionados), com o teste entre Studios provado na base de dados | ✅ (falta só a interface, nas fases 20 e 30) |
+| 4 | Conclusão da Etapa I | 03: prova com um modelo real e catálogo multimodal · 04: contrato `Job` persistido e idempotência do vídeo · 05: ✓ feita a 19/12 | Depende da D-3 |
 | 5 | Desenvolvimento sequencial das restantes etapas | Etapas II a VIII, pela ordem e com as dependências do doc 61 | Depende das decisões D-1 a D-6 |
 | 6 | Testes integrados e comercialização | Validação final do doc 61 §6, mais a fase 40 | — |
 
@@ -220,4 +220,27 @@ Ramo `fix/stabilization`, sem commit. Verificado com a réplica completa da CI (
 | Desktop | A 19/12, com autorização do dono, foi descarregado o Electron 45.6.1 (checksum oficial confirmado). O `pnpm desktop:dmg` gera `web-content-flow-0.0.0-macos-arm64.dmg`, com assinatura ad-hoc. A app foi instalada a partir do DMG em `/Applications` | Primeiro arranque sem erros: segredos criados no Keychain sem pedido visível, PostgreSQL embebido na porta 54330 com 20 migrations, servidor em loopback na 47831 (os pedidos de fora da janela recebem 403) e janela no ecrã "Set up this computer". Falta o dono criar o perfil e escolher o modelo de IA na app |
 
 **Outra constatação:** depois do reinício de 17/12, o PostgreSQL do brew não arrancava porque tinha ficado um `postmaster.pid` antigo, que apontava para um PID entretanto reutilizado por um processo do macOS. O ficheiro foi afastado, sem tocar nos dados, e o serviço voltou a arrancar sozinho.
+
+## 12. Persistência dos Studios (D-2), feita a 19/12
+
+A D-2 foi aprovada pelo dono a 19/12. Tudo é aditivo: migration `20261219100000_studio_persistence`, sem nenhuma alteração aos dados existentes.
+
+| Peça | O que faz |
+|---|---|
+| `AssetRevision` | Uma linha imutável por revisão: `sha256`, ficheiro, tipo, tamanho e origem (UPLOAD, REPLACE ou RESTORE). O `Asset` continua a ser o ponteiro para a revisão atual, por isso nenhum leitor existente muda. A migration cria a revisão 1 de cada ativo existente; os envios e a importação de workspace criam-na daí em diante |
+| `src/server/assets/asset-revision-service.ts` | Substituir o ficheiro, restaurar uma revisão (como revisão nova), listar e resolver um `AssetRef`, sempre com a conta verificada. `baseRevision` recusa uma edição desatualizada (CONFLICT). Um ficheiro igual a outro ativo do projeto é recusado (DUPLICATE) |
+| Apagar um ativo | Remove os ficheiros de todas as revisões, exceto os que outro ativo ou revisão ainda usa (os ficheiros têm o nome do hash) |
+| `StudioDocument` e `StudioDocumentRevision` | Documentos Cinema, timeline, Website, tema e apresentação, com o corpo validado pelo esquema do domínio e o manifesto de ativos fixado em cada revisão. Guardar indica a revisão de base, e um save desatualizado é recusado. Restaurar acrescenta uma cópia |
+| `src/server/studio/studio-document-service.ts` | Criar, guardar, abrir (com a prontidão para exportar recalculada: um ativo apagado conta como em falta), listar e restaurar revisões. Um manifesto que fixe um ativo de outra conta é recusado |
+
+**Prova:**
+- `tests/integration/studio-persistence.integration.test.ts`: 9 testes, incluindo os 5 passos do teste entre Studios do doc 62 §4.
+- Na prova de mutação, retirar a verificação de conta do `resolveAssetRef` faz falhar 3 testes.
+- O backfill foi provado numa base temporária: a revisão 1 tem o mesmo ficheiro e `sha256`, e a linha do `Asset` fica idêntica.
+- A réplica da CI passa toda (414 unitários, 49 de integração, 25 do worker), e o E2E dá 67 a passar e 0 a falhar.
+
+**Fora desta entrega:**
+- a interface das revisões e dos documentos Studio (fases 20 e 30);
+- as revisões antigas no pacote de workspace, que exporta só o ficheiro atual;
+- a convergência do `VideoRender` no contrato `Job` (fase 04).
 

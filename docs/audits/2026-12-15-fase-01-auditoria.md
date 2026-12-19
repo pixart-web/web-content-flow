@@ -72,9 +72,9 @@ O estado e a evidência de cada uma das 40 fases estão em [61 §5](../technical
 
 | Estado | Fases |
 |---|---|
-| ✅ Aceitação aprovada (PR #94) | 01, 02 |
-| 🟡 Parcial | 03, 04, 05, 06, 07, 10, 18, 19, 20, 28, 29, 33, 34, 35, 36, 37, 38, 39, 40 |
-| ⏳ Por desenvolver | 08, 09, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32 |
+| ✅ Aceitação aprovada | 01, 02 (PR #94), 05 (D-2, 19/12) |
+| 🟡 Parcial | 03, 04, 06, 07, 10, 18, 19, 20, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 40 |
+| ⏳ Por desenvolver | 08, 09, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 31, 32 |
 
 **Funcionalidades preservadas:** esta sessão não alterou nem removeu nenhuma funcionalidade existente. Os ficheiros novos são:
 

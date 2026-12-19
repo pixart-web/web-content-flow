@@ -3,4 +3,4 @@
  * release contract with the database without exposing the identity publicly.
  */
 export const EXPECTED_DATABASE_MIGRATION =
-  "20261209100000_roadmap_foundations" as const;
+  "20261219100000_studio_persistence" as const;

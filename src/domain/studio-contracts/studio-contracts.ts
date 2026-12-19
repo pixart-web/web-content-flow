@@ -2,8 +2,9 @@ import { z } from "zod";
 
 // Shared contracts for the Studios (docs/technical/61, 62 and 63). Pure types
 // and functions: nothing here touches the database, the file system or the
-// network. Persistence for AssetRef revisions and the generic Job is a
-// separate, approved step (doc 61, "Contratos partilhados").
+// network. AssetRef revisions are persisted by the asset revision service
+// (D-2, src/server/assets/asset-revision-service.ts); persisting the generic
+// Job is a later step (fase 04, doc 61).
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 

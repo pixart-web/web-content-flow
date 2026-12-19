@@ -833,6 +833,18 @@ export async function importWorkspace(
                     : (asset.tags as Prisma.InputJsonValue),
                 createdAt: new Date(asset.createdAt),
                 updatedAt: new Date(asset.updatedAt),
+                // D-2: the imported file is revision 1 of the asset.
+                revisions: {
+                  create: {
+                    revision: 1,
+                    sha256: asset.sha256,
+                    mimeType: asset.mimeType,
+                    byteSize: bytes.byteLength,
+                    storagePath,
+                    source: "UPLOAD",
+                    createdAt: new Date(asset.createdAt),
+                  },
+                },
               },
             });
             summary.assets += 1;

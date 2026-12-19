@@ -1,6 +1,6 @@
 # 63 — Website Studio: arquitetura
 
-**Data:** 2026-12-15 · **Estado:** proposta da PIXART integrada; esquema WS-A1 preparado em código (sem base de dados nem interface) · **Fonte:** `WCF_WEBSITE_STUDIO_ARCHITECTURE.md` (PIXART, 15/12/2026), versão 1.0 · **Plano principal:** [61](61-master-execution-plan.md)
+**Data:** 2026-12-15 · **Estado:** proposta da PIXART integrada; esquemas WS-A1 e WS-A2 preparados em código (sem base de dados nem interface) · **Fonte:** `WCF_WEBSITE_STUDIO_ARCHITECTURE.md` (PIXART, 15/12/2026), versão 1.0 · **Plano principal:** [61](61-master-execution-plan.md)
 
 O Website Studio é um módulo interno do WCF, desenvolvido de forma independente. Usa os contratos partilhados `AssetRef` e `Job` do Core ([61 §3](61-master-execution-plan.md#3-contratos-partilhados)). As alterações específicas ficam dentro do módulo, e as interfaces comuns integram-se primeiro.
 
@@ -70,7 +70,7 @@ Guarda versões de componentes originais e referências a cores, fontes e recurs
 
 **Teste de aceitação:** trocar a paleta em duas páginas e preservar uma cor personalizada. Repor a versão anterior.
 
-- [ ] A fazer. Precisa que o Brand Kit (fase 10) exponha tokens com revisão. Hoje a paleta é um campo do Brand Profile versionado como um todo.
+- [x] Modelo feito a 19/12: `src/domain/website-studio/theme.ts`. O tema tem tokens de cor e de fonte, com revisão, gerados a partir da paleta do Brand Profile. Um documento de apresentação separado liga cada propriedade de página a um token (herdada) ou a um valor próprio (local). Trocar a paleta cria uma revisão, e repor acrescenta uma cópia da anterior, sem reescrever o histórico. O teste de aceitação passa (`theme.test.ts`). Falta a persistência (D-2) e as versões de componentes, que chegam com o editor (WS-A3).
 
 ### WS-A3 · Editor visual
 

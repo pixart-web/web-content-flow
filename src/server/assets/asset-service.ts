@@ -81,6 +81,18 @@ export async function saveAsset(
       byteSize: input.bytes.byteLength,
       sha256,
       storagePath,
+      // D-2: every asset starts with an immutable revision 1.
+      revisions: {
+        create: {
+          revision: 1,
+          sha256,
+          mimeType: type.mimeType,
+          byteSize: input.bytes.byteLength,
+          storagePath,
+          source: "UPLOAD",
+          actorUserId: input.userId,
+        },
+      },
     },
   });
   await prisma.activityEvent.create({
@@ -168,8 +180,25 @@ export async function deleteAsset(
 ) {
   const asset = await findOwnedAsset(prisma, userId, assetId);
   if (!asset) return false;
+  const revisions = await prisma.assetRevision.findMany({
+    where: { assetId: asset.id },
+    select: { storagePath: true },
+  });
+  const paths = [
+    ...new Set([asset.storagePath, ...revisions.map((r) => r.storagePath)]),
+  ];
   await prisma.asset.delete({ where: { id: asset.id } });
-  await rm(mediaPath(asset.storagePath), { force: true });
+  // Files are named by content hash, so an older revision's file can also be
+  // another asset's current file or revision. Remove only what nothing else
+  // still points at.
+  for (const path of paths) {
+    const [assets, others] = await Promise.all([
+      prisma.asset.count({ where: { storagePath: path } }),
+      prisma.assetRevision.count({ where: { storagePath: path } }),
+    ]);
+    if (assets === 0 && others === 0)
+      await rm(mediaPath(path), { force: true });
+  }
   await prisma.activityEvent.create({
     data: {
       projectId: asset.projectId,

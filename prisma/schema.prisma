@@ -247,6 +247,7 @@ model Project {
   videoRenders                 VideoRender[]
   wordPressPublications        WordPressPublication[]
   assets                       Asset[]
+  studioDocuments              StudioDocument[]
   memories                     ProjectMemory[]
   workflowRules                WorkflowRule[]
   scheduledTasks               ScheduledTask[]
@@ -733,7 +734,7 @@ model Client {
 // Brand assets and project files (logos, fonts, images, documents). The bytes
 // live under MEDIA_DIR/assets/<projectId>/; kind and role are text, not enums.
 model Asset {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   projectId   String
   kind        String
   role        String?
@@ -745,12 +746,75 @@ model Asset {
   storagePath String
   altText     String?
   tags        Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  revisions   AssetRevision[]
 
   @@unique([projectId, sha256])
   @@index([projectId, kind, createdAt(sort: Desc)])
+}
+
+// D-2 / ADR-080: immutable revisions of a library asset. The Asset row stays
+// the pointer to the current file; a new file or a restore appends a row here
+// and never rewrites one. AssetRef(tenantId, assetId, revision, sha256) points
+// at exactly one of these.
+model AssetRevision {
+  id          String   @id @default(cuid())
+  assetId     String
+  revision    Int
+  sha256      String
+  mimeType    String
+  byteSize    Int
+  storagePath String
+  // "UPLOAD" (first file), "REPLACE" (a new file) or "RESTORE" (a copy of an
+  // earlier revision).
+  source      String
+  actorUserId String?
+  createdAt   DateTime @default(now())
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, revision])
+  @@index([sha256])
+}
+
+enum StudioDocumentKind {
+  CINEMA
+  CINEMA_TIMELINE
+  WEBSITE
+  WEBSITE_THEME
+  WEBSITE_PRESENTATION
+}
+
+// D-2: versioned Studio documents (docs 62 and 63). The body is the document
+// itself (validated by its domain schema); the manifest pins each local asset
+// id to one AssetRef for that revision.
+model StudioDocument {
+  id              String                   @id @default(cuid())
+  projectId       String
+  kind            StudioDocumentKind
+  title           String
+  currentRevision Int
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  project         Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  revisions       StudioDocumentRevision[]
+
+  @@index([projectId, kind, updatedAt(sort: Desc)])
+}
+
+model StudioDocumentRevision {
+  id            String         @id @default(cuid())
+  documentId    String
+  revision      Int
+  schemaVersion Int
+  body          Json
+  manifest      Json
+  actorUserId   String?
+  createdAt     DateTime       @default(now())
+  document      StudioDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, revision])
 }
 
 // Decisions and preferences learned for a project, given to every generation.

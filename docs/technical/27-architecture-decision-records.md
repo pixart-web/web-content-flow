@@ -598,7 +598,7 @@ Contexto comum: [Estado real do projeto](../audits/2026-11-13-handover-audit.md)
 
 ### ADR-080 — Contratos partilhados dos Studios: AssetRef e Job
 
-**Status:** Proposed (2026-12-15). A persistência depende da decisão D-2 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono).
+**Status:** Accepted (2026-12-19). O dono aprovou a D-2 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono). A persistência está na migration `20261219100000_studio_persistence`. O `Job` persistido continua por fazer (fase 04).
 
 - **Context:** o plano de 40 fases (doc 61) põe vários Studios (Cinema, Website e, mais tarde, Design) a partilhar a biblioteca e a fila. Hoje o `Asset` não tem revisões. O texto e o vídeo usam duas tabelas de tarefas com ciclos de estado diferentes (`GenerationJob` e `VideoRender`).
 - **Decision:**

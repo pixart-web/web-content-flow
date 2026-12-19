@@ -1,6 +1,6 @@
 # 62 — Cinema Studio: arquitetura
 
-**Data:** 2026-12-15 · **Estado:** proposta da PIXART integrada; esquema CS-A1 preparado em código (sem base de dados nem interface) · **Fonte:** `WCF_CINEMA_STUDIO_ARCHITECTURE.md` (PIXART, 15/12/2026), versão 1.0 · **Plano principal:** [61](61-master-execution-plan.md)
+**Data:** 2026-12-15 · **Estado:** proposta da PIXART integrada; esquemas CS-A1 e CS-A2 preparados em código (sem base de dados nem interface) · **Fonte:** `WCF_CINEMA_STUDIO_ARCHITECTURE.md` (PIXART, 15/12/2026), versão 1.0 · **Plano principal:** [61](61-master-execution-plan.md)
 
 O Cinema Studio é um módulo interno do WCF, desenvolvido de forma independente. Usa os contratos partilhados `AssetRef` e `Job` do Core ([61 §3](61-master-execution-plan.md#3-contratos-partilhados)).
 
@@ -69,7 +69,7 @@ Depende de CS-A1. Validar na fase 20.
 
 **Teste de aceitação:** juntar dois clips de 125 fotogramas a 25 fps, confirmar 250 fotogramas sem lacunas e desfazer o corte.
 
-- [ ] A fazer. A montagem atual (`assembly.ts`) calcula em segundos e passa a ser um consumidor da timeline: a conversão para segundos fica só na chamada ao ffmpeg.
+- [x] Modelo feito a 19/12: `src/domain/cinema/timeline.ts`. Pistas ordenadas e intervalos `[start, start+frames)` sem sobreposição na mesma pista; operações para acrescentar, cortar e desfazer o corte; os segundos só aparecem em `framesToSeconds`, para o ffmpeg; `timelineFromCinemaDocument` põe as cenas do CS-A1 em sequência. O teste de aceitação passa (`timeline.test.ts`). Falta a persistência (D-2) e ligar a montagem (`assembly.ts`) à timeline na fase 20.
 
 ### CS-A3 · Geração de vídeo
 
@@ -120,7 +120,7 @@ As revisões dos recursos ficam fixas, e os tempos de áudio convertem-se em amo
 4. Repetir com outro cliente e verificar que o Core recusa o acesso.
 5. Em caso de regressão, desativar o módulo e reabrir a última cópia compatível.
 
-**Estado:** os passos 2 a 4 estão provados ao nível dos contratos em `studio-contracts.test.ts` (`cross-Studio asset revisions`), com manifestos em memória. A prova completa precisa de revisões reais de ativos e da verificação de acesso no Core, ou seja, de persistência (decisão D-2).
+**Estado:** os 5 passos estão provados contra a base de dados real em `tests/integration/studio-persistence.integration.test.ts` (19/12), com revisões reais de ativos (`AssetRevision`) e a verificação de acesso pela conta. A prova só ao nível dos contratos continua em `studio-contracts.test.ts`.
 
 ## 5. Riscos
 

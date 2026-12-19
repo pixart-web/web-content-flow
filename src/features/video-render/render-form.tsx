@@ -24,6 +24,7 @@ export function RenderForm({
   comfyNote,
   miniMaxReady,
   defaultModel,
+  requestId,
 }: {
   action: (
     state: RenderActionState,
@@ -34,6 +35,8 @@ export function RenderForm({
   comfyNote: string;
   miniMaxReady: boolean;
   defaultModel: MiniMaxModel;
+  // New on every server render: a double click sends the same id.
+  requestId: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const [provider, setProvider] = useState<"comfyui" | "minimax">(
@@ -57,6 +60,7 @@ export function RenderForm({
 
   return (
     <form action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2">
+      <input name="requestId" type="hidden" value={requestId} />
       <input name="label" type="hidden" value={clip?.label ?? "Clip"} />
       <input name="clipKey" type="hidden" value={clip?.key ?? "clip"} />
       <fieldset className="sm:col-span-2">

@@ -9,6 +9,7 @@ export function AssembleForm({
   ready,
   note,
   audio,
+  requestId,
 }: {
   action: (
     state: RenderActionState,
@@ -17,6 +18,7 @@ export function AssembleForm({
   ready: boolean;
   note: string;
   audio: { id: string; name: string }[];
+  requestId: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
@@ -25,6 +27,7 @@ export function AssembleForm({
       aria-labelledby="assemble-heading"
       className="border-default rounded-card mt-6 grid gap-3 border p-4"
     >
+      <input name="requestId" type="hidden" value={requestId} />
       <h3 className="font-semibold" id="assemble-heading">
         Final video
       </h3>

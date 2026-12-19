@@ -75,7 +75,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | 01 | Auditoria e consolidação | — | Repetir a compilação e os testes num ambiente limpo e registar falhas por módulo | C | ✅ **Aceitação aprovada a 15/12:** réplica local de todos os passos da CI (format, lint, typecheck, tokens, 398 unitários, 34 de integração, 25 do worker, desktop, email, export, segurança, licenças, segredos, `pnpm audit`, build). Resultados por módulo na [auditoria](../audits/2026-12-15-fase-01-auditoria.md). **Commit:** PR #94 |
 | 02 | Local AI Runtime | 01 | Executar inferência sem rede e recuperar de um modelo em falta | V | ✅ **Aceitação aprovada a 15/12:** `pnpm ai:acceptance` (`scripts/check-local-runtime-acceptance.ts`). Usou o `gemma4:12b-it-qat` no Mac mini M4 de 32 GB, com todos os pedidos confinados ao loopback e zero bloqueados. Inferência a frio 14,6 s, a quente cerca de 6 s, pico de memória do Ollama 7,8 GB, disco livre 105 GB antes e depois. Um modelo em falta dá `model_missing` e um erro limpo, e a inferência seguinte recupera. Nenhum modelo descarregado. **Commit:** PR #94 |
 | 03 | Model Hub | 02 | Verificar versão, licença e hash antes de ativar um modelo e rejeitar um ficheiro alterado | V | 🟡 **Feito em `src/desktop/ai/model-catalog.ts` e `model-downloads.ts`:** licença aceite antes do download, digest fixo e rejeição de um digest diferente, comparação de versões. Os testes `model-downloads.test.ts` usam um Ollama simulado. **Falta:** a prova com um modelo real alterado, e pôr no catálogo os modelos de imagem e vídeo |
-| 04 | Creative Processing Engine | 02 | Cancelar uma tarefa e reiniciar a fila sem duplicar resultados | P | 🟡 **Texto:** `GenerationJob` com leases, cancelamento e idempotência (`tests/worker/generation-worker.worker.test.ts`: "allows only one acquisition and rejects the old owner"). **Vídeo:** `cancelRender`, sem idempotência. **Falta:** um motor comum para tarefas criativas (contrato `Job`, §3) |
+| 04 | Creative Processing Engine | 02 | Cancelar uma tarefa e reiniciar a fila sem duplicar resultados | P | 🟡 **Texto:** `GenerationJob` com leases, cancelamento e idempotência (`tests/worker/generation-worker.worker.test.ts`). **Vídeo, a 19/12:** o critério passa (`tests/integration/video-render-jobs.integration.test.ts`): um pedido repetido faz um só render e uma só tarefa no fornecedor (`idempotencyKey`), um cancelamento que chega quando o fornecedor termina fica cancelado e sem ficheiro, e reiniciar a fila não volta a submeter nem duplica. Os estados do `VideoRender` são os do contrato `Job` (§3). **Falta:** juntar `GenerationJob` e `VideoRender` num só motor (decisão D-8) |
 | 05 | Creative Library | 01 | Importar, versionar e restaurar um recurso sem o expor a outro cliente | V | ✅ **Feito a 19/12 (D-2):** revisões imutáveis (`AssetRevision`), restauro como revisão nova e isolamento por conta, provados em `studio-persistence.integration.test.ts`. A interface das revisões ainda não existe |
 
 ### II · Inteligência e marca
@@ -125,7 +125,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 
 | Fase | Entrega | Depende de | Teste de aceitação | Hist. | Estado verificado e evidência |
 |---|---|---|---|---|---|
-| 29 | Website Intelligence | 06 10 WS-A1 | Gerar um mapa de páginas a partir do briefing e detetar ligações órfãs | P | 🟡 **Existe:** Website setup (páginas a partir do Brief) e a vista Sitemap. **Novo a 15/12:** esquema WS-A1 ([63](63-website-studio-architecture.md)). **Falta:** a deteção de órfãs **Novo a 19/12:** o documento é persistido e versionado (D-2) |
+| 29 | Website Intelligence | 06 10 WS-A1 | Gerar um mapa de páginas a partir do briefing e detetar ligações órfãs | P | 🟡 **Existe:** Website setup (páginas a partir do Brief) e a vista Sitemap. **Novo a 15/12:** esquema WS-A1 ([63](63-website-studio-architecture.md)). **Falta:** a deteção de órfãs. **Novo a 19/12:** o documento é persistido e versionado (D-2) |
 | 30 | Visual Website Builder | 29 WS-A2 WS-A3 | Editar e reabrir uma página em três larguras sem perder alterações | P | 🟡 **Existe:** o modelo WS-A2 (tema com tokens e revisões, cores herdadas ou locais), sem persistência. **Falta:** o editor (é o antigo Experience Studio, D-1) |
 | 31 | Premium Web Experiences | 30 | Testar animações originais com redução de movimento e navegação por teclado | P | ⏳ |
 | 32 | Commerce Studio | 30 | Simular uma encomenda com desconto e validar totais e stock após cancelamento | P | ⏳ |
@@ -170,6 +170,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | D-5 | Contrato WCF ↔ Kiko (ADR-076) | Fase 37 | API `/api/v1/` versionada e revalidação da aprovação antes de publicar |
 | D-6 | Contrato de alojamento Servon | Fase 33 (WS-A5) | Adaptador separado do WordPress, com prévia, ativação e reversão sem DNS real |
 | D-7 | Fazer o merge do PR #94 antes de novas fases | A ronda 2 e esta auditoria estão nesse ramo | Merge com o CI verde, e depois as fases novas a partir do `main` |
+| D-8 | Juntar `GenerationJob` e `VideoRender` numa só tabela `Job` (motor comum da fase 04) | Fase 04 e os renders das etapas III a V | É uma refatoração estrutural: os dois já cumprem o critério da fase 04 cada um na sua tabela. Proposta: só quando a etapa III trouxer um terceiro tipo de tarefa (imagem) |
 
 ## 8. Ordem de execução (decidida pelo dono a 15/12)
 
@@ -178,6 +179,6 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | 1 | Auditoria técnica completa | ✅ [relatório técnico](../audits/2026-12-15-relatorio-tecnico.md) |
 | 2 | Estabilização das funcionalidades existentes | Concluída a 19/12: I-4, I-7, I-8 e I-9 corrigidos, e a app desktop instalada e a arrancar ([relatório §11](../audits/2026-12-15-relatorio-tecnico.md#11-estabilização-feita-a-1812)) |
 | 3 | Arquitetura paralela dos dois Studios | ✅ 19/12: CS-A1, CS-A2, WS-A1 e WS-A2, com persistência (D-2) e o teste entre Studios provado na base de dados |
-| 4 | Conclusão da Etapa I (03, 04, 05) | 05 feita. Faltam a 03 (prova com um modelo real e catálogo multimodal, D-3) e a 04 (contrato `Job` persistido e idempotência do vídeo) |
+| 4 | Conclusão da Etapa I (03, 04, 05) | 05 feita. 04: o critério passa para texto e vídeo (19/12); o motor comum fica para a D-8. Falta a 03 (prova com um modelo real e catálogo multimodal, D-3) |
 | 5 | Desenvolvimento sequencial das restantes etapas | Depende das decisões D-1 a D-6 |
 | 6 | Testes integrados e comercialização | Fase 40 e validação final (§6) |

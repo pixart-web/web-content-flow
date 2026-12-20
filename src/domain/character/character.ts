@@ -46,10 +46,13 @@ const distance = (a: string, b: string) => {
 };
 
 export const CONTINUITY_MAX_DISTANCE = 60;
-export const CONTINUITY_MIN_SHARE = 0.01;
+// Share of the picture (all shades within the distance added together).
+// Small details such as boots cover well under 1% of a medium shot.
+export const CONTINUITY_MIN_SHARE = 0.003;
 
 // For each shot: which sheet colours are present (close enough and with
-// some area). A shot missing any of them needs review.
+// some area, adding up every nearby shade). A shot missing any of them
+// needs review.
 export function reviewContinuity(
   sheet: CharacterSheet,
   shots: readonly ShotColours[],
@@ -57,11 +60,9 @@ export function reviewContinuity(
   return shots.map((shot) => {
     const missing = sheet.palette.filter(
       (colour) =>
-        !shot.colours.some(
-          (c) =>
-            c.share >= CONTINUITY_MIN_SHARE &&
-            distance(c.hex, colour) <= CONTINUITY_MAX_DISTANCE,
-        ),
+        shot.colours
+          .filter((c) => distance(c.hex, colour) <= CONTINUITY_MAX_DISTANCE)
+          .reduce((sum, c) => sum + c.share, 0) < CONTINUITY_MIN_SHARE,
     );
     return {
       shotId: shot.shotId,

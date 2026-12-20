@@ -89,7 +89,7 @@ export async function reviewShots(
       () => null,
     );
     if (bytes)
-      shots.push({ shotId: id, colours: await dominantColours(bytes) });
+      shots.push({ shotId: id, colours: await dominantColours(bytes, 4096) });
   }
   return { review: reviewContinuity(sheet, shots), colours: shots };
 }

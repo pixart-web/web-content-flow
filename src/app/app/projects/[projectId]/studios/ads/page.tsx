@@ -60,8 +60,9 @@ export default async function AdsPage({
         read (under 10 px) blocks the export.
       </StudioHeader>
       <Notice message={searchText(query.message)} />
+      {/* Preview is a plain GET form; the export form sends exactly what was previewed. */}
       <form
-        action={exportAdsAction.bind(null, projectId)}
+        action={`/app/projects/${projectId}/studios/ads`}
         className="mt-6 grid gap-3 sm:grid-cols-3"
       >
         <label className="text-sm font-semibold">
@@ -90,18 +91,20 @@ export default async function AdsPage({
             </label>
           ))}
         </fieldset>
-        <div className="flex gap-3 sm:col-span-3">
-          <button
-            className={secondaryButton}
-            formAction={`/app/projects/${projectId}/studios/ads`}
-            formMethod="get"
-          >
-            Preview
-          </button>
-          <button className={primaryButton} disabled={!campaign?.exportable}>
-            Export to Assets
-          </button>
+        <div className="sm:col-span-3">
+          <button className={secondaryButton}>Preview</button>
         </div>
+      </form>
+      <form action={exportAdsAction.bind(null, projectId)} className="mt-3">
+        <input name="title" type="hidden" value={title} />
+        {body ? <input name="body" type="hidden" value={body} /> : null}
+        {cta ? <input name="cta" type="hidden" value={cta} /> : null}
+        {asked.map((id) => (
+          <input key={id} name="format" type="hidden" value={id} />
+        ))}
+        <button className={primaryButton} disabled={!campaign?.exportable}>
+          Export the previewed formats to Assets
+        </button>
       </form>
       {campaign ? (
         <Panel

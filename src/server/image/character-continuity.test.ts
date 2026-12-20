@@ -64,4 +64,22 @@ describe("character continuity (fase 23)", () => {
     expect(review[2]!.missing).toEqual(["#1E8449"]);
     expect(review[2]!.needsReview).toBe(true);
   });
+
+  it("adds up the shades of a colour, so a small shaded detail still counts", () => {
+    // Yellow boots in light and shadow: no single shade reaches the minimum.
+    const shades = ["#F4D03F", "#E0C040", "#D0B030", "#FFE060"].map((hex) => ({
+      hex,
+      share: 0.001,
+    }));
+    const base = [
+      { hex: "#C0392B", share: 0.05 },
+      { hex: "#1E8449", share: 0.05 },
+    ];
+    const [withBoots, withoutBoots] = reviewContinuity(sheet, [
+      { shotId: "a", colours: [...base, ...shades] },
+      { shotId: "b", colours: [...base, { hex: "#3060C0", share: 0.2 }] },
+    ]);
+    expect(withBoots!.consistent).toBe(true);
+    expect(withoutBoots!.missing).toEqual(["#F4D03F"]);
+  });
 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { approvalBlockers } from "@/domain/strategy/strategy-plan";
 
 import {
   WORKFLOW_HINTS,
@@ -37,6 +38,7 @@ export default async function ProjectBoardPage({
       updatedAt: true,
       dueDate: true,
       assignee: true,
+      currentVersion: { select: { snapshot: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -109,7 +111,11 @@ export default async function ProjectBoardPage({
                         <Link
                           className="mt-1 block font-semibold break-words hover:underline"
                           id={`board-item-${item.id}`}
-                          href={`/app/projects/${projectId}/content/${item.module.toLocaleLowerCase()}/${item.id}`}
+                          href={
+                            item.type === "STRATEGY_PLAN"
+                              ? `/app/projects/${projectId}/strategy/${item.id}`
+                              : `/app/projects/${projectId}/content/${item.module.toLocaleLowerCase()}/${item.id}`
+                          }
                         >
                           {item.title}
                         </Link>
@@ -141,6 +147,11 @@ export default async function ProjectBoardPage({
                         ) : null}
                         <div className="mt-3">
                           <WorkflowButtons
+                            blockers={approvalBlockers(
+                              item.module,
+                              item.type,
+                              item.currentVersion?.snapshot ?? null,
+                            )}
                             describedBy={`board-item-${item.id}`}
                             itemId={item.id}
                             status={item.status}

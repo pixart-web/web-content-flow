@@ -5,6 +5,7 @@ import {
 } from "@/features/assets/asset-actions";
 import { AssetCard } from "@/features/assets/asset-card";
 import { AssetUpload } from "@/features/assets/asset-upload";
+import { adjustAction } from "@/features/image-studio/image-actions";
 import {
   ASSET_KIND_LABELS,
   ASSET_KINDS,
@@ -22,6 +23,9 @@ export default async function ProjectAssetsPage({
   const { projectId } = await params;
   const { userId } = await requireProjectOwner(projectId);
   const assets = await listAssets(getPrisma(), userId, projectId);
+  const editableImages = assets.filter((asset) =>
+    ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType),
+  );
   const total = assets.reduce((sum, asset) => sum + asset.byteSize, 0);
   const missingAlt = assets.filter(
     (asset) => asset.mimeType.startsWith("image/") && !asset.altText,
@@ -81,6 +85,50 @@ export default async function ProjectAssetsPage({
           </section>
         );
       })}
+      {editableImages.length > 1 ? (
+        <form
+          action={adjustAction.bind(null, projectId, editableImages[0]!.id)}
+          aria-labelledby="batch-heading"
+          className="border-default bg-surface rounded-card space-y-3 border p-4"
+        >
+          <h2 className="font-display text-xl font-semibold" id="batch-heading">
+            Adjust several photos
+          </h2>
+          <p className="text-secondary text-sm">
+            Each photo gets a new revision. The originals are kept and checked
+            by hash afterwards.
+          </p>
+          <fieldset className="flex flex-wrap gap-3 text-sm">
+            <legend className="sr-only">Photos</legend>
+            {editableImages.map((asset) => (
+              <label className="flex items-center gap-2" key={asset.id}>
+                <input name="assetIds" type="checkbox" value={asset.id} />
+                {asset.name}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap gap-3">
+            {(["brightness", "contrast", "saturation", "warmth"] as const).map(
+              (name) => (
+                <label className="text-xs font-semibold capitalize" key={name}>
+                  {name}
+                  <input
+                    className="border-strong bg-surface rounded-control mt-1 block w-24 border px-2 py-1.5 text-sm"
+                    defaultValue={0}
+                    max={100}
+                    min={-100}
+                    name={name}
+                    type="number"
+                  />
+                </label>
+              ),
+            )}
+          </div>
+          <button className="bg-action-primary text-inverse hover:bg-action-primary-hover rounded-control min-h-10 px-4 text-sm font-semibold">
+            Adjust selected
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }

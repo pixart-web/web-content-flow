@@ -24,6 +24,7 @@ type Asset = {
   byteSize: number;
   altText: string | null;
   tags: string[];
+  projectId?: string;
 };
 
 export function AssetCard({
@@ -156,6 +157,16 @@ export function AssetCard({
                 >
                   {pending ? "Suggesting…" : "Suggest ALT text"}
                 </button>
+              ) : null}
+              {image &&
+              asset.mimeType !== "image/svg+xml" &&
+              asset.mimeType !== "image/gif" ? (
+                <a
+                  className="text-link font-semibold underline"
+                  href={`/app/projects/${asset.projectId}/assets/${asset.id}`}
+                >
+                  Edit and history
+                </a>
               ) : null}
               <a className="text-link underline" href={`${src}?download=1`}>
                 Download

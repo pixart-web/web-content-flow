@@ -374,3 +374,23 @@ A etapa III já tem runtime. Falta o código do WCF (fase 12): um catálogo de i
 - **Na app, com o `gemma4:12b-it-qat`:** um pacote de Copy cancelado durante a geração deixou a mãe e as 2 filhas CANCELLED e nenhum conteúdo gravado ("0 of 2 copy assets saved").
 
 **Correção encontrada ao testar:** o formulário de Copy mostrava o público como opcional, mas o esquema exigia-o. Um pedido sem público falhava com "Too small: expected string to have >=2 characters". O campo passou a opcional no esquema, e o worker usa o público do Brand Profile, como já estava previsto no código. A mudança é compatível com os pedidos já guardados.
+
+## 16. Fases 06 a 29 e 32 a 40 (20/12)
+
+Todas as fases que dependiam só do desenvolvimento têm agora um teste de aceitação que passa localmente (🔵 no doc [61](../technical/61-master-execution-plan.md)). Nada está em commit: o dono pediu commit e merge só no fim.
+
+**Paradas:** a 30 e a 31 são o editor visual (o antigo Experience Studio). A regra "não implementar já o Experience Studio" mantém-se até à D-1.
+
+**O que entrou, por etapa:**
+
+- **II (06 a 11):** perfil da empresa com cada facto ligado ao excerto da fonte; plano de estratégia com aprovação bloqueada sem público ou sem indicador; comparação de nomes com as verificações de marca sempre pendentes; logótipo SVG verificado em três escalas; brand kit em dois formatos com restauro da versão; composição refeita noutro formato sem cortar o título. Páginas novas: Strategy, Naming, Logo, Brand kit.
+- **III (12 a 17):** geração local no ComfyUI (FLUX.2 klein 4B) com histórico; máscara e desfazer; ajustes em lote com os originais confirmados por hash; troca de fundo com o produto intacto; provador com material autorizado e deformações marcadas para revisão; prova A4 em PDF com sangria e 300 dpi, verificada por um preflight. Páginas novas: Images e a edição de cada imagem.
+- **IV (18 a 24):** storyboard com referências estáveis; planos de vídeo com repetição de falhas sem perder o storyboard; montagem com áudio sincronizado ao fotograma; máscara animada; título com profundidade em keyframes; continuidade de personagem por cores; exportação para o Nulls que espera e retoma uma só vez (simulada, porque a API do Nulls não existe).
+- **V (25 a 28):** voz PT-PT local (Joana do macOS) só com autorização registada; música procedimental de 15 s com proveniência; mistura sem saturação; legendas e dobragem dentro dos planos.
+- **VI a VIII (29, 32 a 40):** mapa de páginas e ligações órfãs; encomenda simulada com desconto e stock; publicação num site de teste com verificação de metadados e reposição da versão; anúncios bloqueados com texto cortado ou ilegível; vídeo vertical com legendas na zona segura; envio de email simulado com consentimento; agendamento sem duplicados; reconciliação de métricas; orçamento de agentes; ciclo de versões do desktop com reversão.
+
+**Decisões que continuam com o dono:** D-1 (editor visual), D-4 (vozes do sistema em trabalho de clientes), D-5 (ligação ao Kiko), o alojamento Servon (33) e a assinatura Apple (40).
+
+**Limites conhecidos:** as fases 20 a 28 e 32 a 40 são código de domínio e de servidor com testes, sem páginas na app (exceto onde está indicado). O Nulls, o WordPress de teste e os canais de publicação são simulados nos testes.
+
+**Dependência nova:** `sharp` (Apache 2.0), já usado pelo Next.js. O ffmpeg desta máquina não tem `drawtext` nem `libass`, por isso as legendas são imagens sobrepostas.

@@ -313,7 +313,11 @@ export type RemotePost = {
   date_gmt?: string | null;
   modified_gmt?: string | null;
   title?: { rendered?: string; raw?: string };
-  content?: { rendered?: string };
+  content?: { rendered?: string; raw?: string };
+  excerpt?: { rendered?: string; raw?: string };
+  categories?: number[];
+  tags?: number[];
+  featured_media?: number;
 };
 
 export async function getPost(

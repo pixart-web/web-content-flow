@@ -98,6 +98,12 @@ export default async function ProjectLayout({
     ["Memory", `/app/projects/${projectId}/memory`],
     ["Workflow", `/app/projects/${projectId}/workflow`],
     ["Knowledge", `/app/projects/${projectId}/knowledge`],
+    ["Strategy", `/app/projects/${projectId}/strategy`],
+    ["Naming", `/app/projects/${projectId}/naming`],
+    ["Logo", `/app/projects/${projectId}/logo`],
+    ["Brand kit", `/app/projects/${projectId}/brand-kit`],
+    ["Images", `/app/projects/${projectId}/images`],
+    ["Studios", `/app/projects/${projectId}/studios`],
     ["Export", `/app/projects/${projectId}/export`],
   ] as const;
 

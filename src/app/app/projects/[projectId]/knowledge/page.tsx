@@ -3,11 +3,13 @@ import {
   addKnowledgeDocumentAction,
   deleteKnowledgeDocumentAction,
 } from "@/features/knowledge/knowledge-actions";
+import { CompanyProfileSection } from "@/features/company-intelligence/company-profile-section";
 import { KnowledgeForm } from "@/features/knowledge/knowledge-form";
 import { importWordPressAction } from "@/features/wordpress/wordpress-actions";
 import { WordPressImportForm } from "@/features/wordpress/wordpress-forms";
 import { getServerEnv } from "@/lib/env/server";
 import { requireProjectOwner } from "@/server/auth/authorization";
+import { buildCompanyProfile } from "@/server/company-intelligence/company-profile-service";
 import { getPrisma } from "@/server/db/prisma";
 import { listKnowledgeDocuments } from "@/server/knowledge/knowledge-service";
 import { getWordPressSettings } from "@/server/wordpress/wordpress-settings";
@@ -22,9 +24,10 @@ export default async function ProjectKnowledgePage({
 }) {
   const { projectId } = await params;
   const { project, userId } = await requireProjectOwner(projectId);
-  const [documents, wordpress] = await Promise.all([
+  const [documents, wordpress, profile] = await Promise.all([
     listKnowledgeDocuments(getPrisma(), projectId),
     getWordPressSettings(getPrisma(), userId),
+    buildCompanyProfile(getPrisma(), { userId, projectId }),
   ]);
   const indexing = Boolean(getServerEnv().KNOWLEDGE_EMBEDDING_MODEL);
   return (
@@ -103,6 +106,9 @@ export default async function ProjectKnowledgePage({
           </ul>
         )}
       </section>
+      {documents.length > 0 ? (
+        <CompanyProfileSection facts={profile?.facts ?? []} />
+      ) : null}
     </div>
   );
 }

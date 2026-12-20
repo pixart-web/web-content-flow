@@ -15,6 +15,7 @@ import {
 } from "electron";
 
 import { prepareLocalDatabase } from "@/desktop/local-database";
+import { recordLaunch, rollbackToVersion } from "@/desktop/release-history";
 import { portIsFree } from "@/desktop/postgres-supervisor";
 import { readMigrations } from "@/server/db/migration-runner";
 
@@ -188,6 +189,17 @@ async function start() {
   const tokens = launchTokens();
   const settings = readSettings(paths.settingsFile);
 
+  const migrations = readMigrations(join(here, "migrations"));
+  // An older version installed over a newer one: put the data back as it
+  // was before the newer version migrated it (fase 40).
+  for (const step of rollbackToVersion({
+    root: paths.root,
+    dataDir: paths.dataDir,
+    version: app.getVersion(),
+  }))
+    log(
+      `Rolled back from ${step.from} to ${step.to}; data restored: ${step.restoredData}; newer data kept at ${step.previousDataDir ?? "—"}.`,
+    );
   const prepared = await prepareLocalDatabase({
     postgres: {
       dataDir: paths.dataDir,
@@ -197,9 +209,24 @@ async function start() {
       log,
     },
     backupsDir: paths.backupsDir,
-    migrations: readMigrations(join(here, "migrations")),
+    migrations,
   });
   stopDatabase = prepared.postgres.stop;
+  // Fase 40: the release history (versions, migrations, the snapshot taken
+  // before each update) that a rollback restores from.
+  try {
+    const launch = recordLaunch({
+      root: paths.root,
+      version: app.getVersion(),
+      migrations: migrations.map((migration) => migration.name),
+      snapshotDir: prepared.snapshotDir,
+    });
+    log(`Release history: ${launch} (${app.getVersion()}).`);
+  } catch (error: unknown) {
+    log(
+      `Release history not updated: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   log(
     `Database ready on port ${prepared.postgres.port}; migrations applied now: ${prepared.appliedNow.length}; snapshot: ${prepared.snapshotDir ?? "none"}.`,
   );
@@ -211,6 +238,7 @@ async function start() {
     tokens,
     settings,
     mediaDir: paths.mediaDir,
+    installRoot: paths.root,
   });
   registerAiIpc({ origin: ORIGIN, here, paths, env: () => env, log });
   registerOwnerIpc({ origin: ORIGIN, here, tokens, log });

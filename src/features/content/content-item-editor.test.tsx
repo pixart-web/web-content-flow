@@ -11,6 +11,8 @@ vi.mock("./content-actions", () => ({
   restoreContentAction: vi.fn(),
 }));
 
+vi.mock("./job-actions", () => ({ cancelGenerationJobAction: vi.fn() }));
+
 import { ContentItemEditor } from "./content-item-editor";
 
 const snapshot = {

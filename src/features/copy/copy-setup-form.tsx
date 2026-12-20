@@ -87,7 +87,9 @@ export function CopySetupForm({
           : {}),
       },
       audience: {
-        summary: values.audienceSummary,
+        ...(values.audienceSummary.trim()
+          ? { summary: values.audienceSummary.trim() }
+          : {}),
         awarenessLevel: values.awareness,
       },
       quantity: Number(values.quantity),

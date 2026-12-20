@@ -1,5 +1,5 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
@@ -20,6 +20,10 @@ import {
   installedDigest,
   pullCatalogModel,
 } from "@/desktop/ai/model-downloads";
+import {
+  assertVerified,
+  verifyOllamaModel,
+} from "@/desktop/ai/model-integrity";
 import { ollamaStatus, startOllama } from "@/desktop/ai/ollama-runtime";
 import { APPROVED_EMBEDDING_MODEL } from "@/server/knowledge/ollama-embedder";
 
@@ -43,6 +47,12 @@ import { isReleasePage } from "./updates";
 // reach these channels.
 
 const GB = 1024 ** 3;
+
+// Where Ollama keeps manifests and blobs (its own default unless the user
+// moved them with OLLAMA_MODELS).
+export function ollamaModelsDir(env: NodeJS.ProcessEnv = process.env) {
+  return env.OLLAMA_MODELS?.trim() || join(homedir(), ".ollama", "models");
+}
 
 // The pinned embedding model for client knowledge (doc 54), downloaded with
 // the same licence-first, digest-checked pull as the text models.
@@ -320,6 +330,17 @@ export function registerAiIpc(context: {
     if (!report || !licence)
       throw new Error("Download and evaluate the model first.");
     const digest = await installedDigest(ollamaUrl(), entry.tag);
+    // Fase 03: the files Ollama will load are hashed against the pinned
+    // manifest; a blob changed after download blocks the activation.
+    assertVerified(
+      await verifyOllamaModel({
+        modelId: entry.id,
+        modelsDir: ollamaModelsDir(),
+        tag: entry.tag,
+        manifestDigest: entry.manifestDigest,
+      }),
+    );
+    context.log(`Files of ${entry.tag} verified on disk.`);
     const record = activationRecord({
       entry,
       digest: digest ?? "",

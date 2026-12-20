@@ -3,8 +3,8 @@ import { z } from "zod";
 // Shared contracts for the Studios (docs/technical/61, 62 and 63). Pure types
 // and functions: nothing here touches the database, the file system or the
 // network. AssetRef revisions are persisted by the asset revision service
-// (D-2, src/server/assets/asset-revision-service.ts); persisting the generic
-// Job is a later step (fase 04, doc 61).
+// (D-2, src/server/assets/asset-revision-service.ts); jobs are persisted in
+// GenerationJob and VideoRender behind the common job engine (fase 04).
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 
@@ -40,9 +40,9 @@ export const StudioContextSchema = z
   .strict();
 export type StudioContext = z.infer<typeof StudioContextSchema>;
 
-// Generic job contract. Today GenerationJob and VideoRender implement it in
-// their own tables; this is the shape both are expected to converge on
-// (decision D-8). VideoRender already uses exactly these statuses, with
+// Generic job contract. GenerationJob and VideoRender implement it in their
+// own tables, and the common engine (src/server/jobs/job-engine.ts, decision
+// D-8) maps both onto these statuses. VideoRender uses exactly these, with
 // conditional writes and an idempotency key (fase 04).
 export const jobStatuses = [
   "QUEUED",

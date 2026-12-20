@@ -23,20 +23,53 @@ export function leaseRenewalIntervalMs(durationMs: number) {
   return Math.max(5_000, Math.floor(durationMs / 3) - 1_000);
 }
 
+export class JobCancelledError extends Error {
+  constructor() {
+    super("The generation job was cancelled.");
+    this.name = "JobCancelledError";
+  }
+}
+
+// Writes that only record the job's own progress or usage. Anything else
+// is a result (content, versions, events) and stops once a cancel is asked.
+const bookkeepingModels = new Set([
+  "GenerationJob",
+  "GenerationJobStep",
+  "GenerationUsage",
+  "UsageReservation",
+]);
+
 export async function assertJobLease(
   prisma: PrismaClient,
   lease: JobLease,
+  options: { result?: boolean } = {},
 ): Promise<void> {
-  const rows = await prisma.$queryRaw<{ owned: boolean }[]>`
-    SELECT EXISTS (
-      SELECT 1 FROM "GenerationJob"
-      WHERE id = ${lease.jobId}
-        AND "leaseToken" = ${lease.leaseToken}
-        AND "leaseOwner" = ${lease.workerId}
-        AND "leaseExpiresAt" > NOW()
-    ) AS owned
+  const rows = await prisma.$queryRaw<
+    { owned: boolean; cancelRequested: boolean }[]
+  >`
+    SELECT
+      EXISTS (
+        SELECT 1 FROM "GenerationJob"
+        WHERE id = ${lease.jobId}
+          AND "leaseToken" = ${lease.leaseToken}
+          AND "leaseOwner" = ${lease.workerId}
+          AND "leaseExpiresAt" > NOW()
+      ) AS owned,
+      EXISTS (
+        SELECT 1 FROM "GenerationJob"
+        WHERE id = ${lease.jobId} AND "cancelRequestedAt" IS NOT NULL
+      ) AS "cancelRequested"
   `;
   if (!rows[0]?.owned) throw new LeaseLostError();
+  if (options.result && rows[0].cancelRequested) throw new JobCancelledError();
+}
+
+export async function cancelRequested(prisma: PrismaClient, jobId: string) {
+  const job = await prisma.generationJob.findUnique({
+    where: { id: jobId },
+    select: { cancelRequestedAt: true },
+  });
+  return Boolean(job?.cancelRequestedAt);
 }
 
 export async function renewJobLease(
@@ -129,7 +162,9 @@ export function createLeaseFencedPrisma(
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
           if (mutationOperations.has(operation))
-            await assertJobLease(prisma, lease);
+            await assertJobLease(prisma, lease, {
+              result: !bookkeepingModels.has(model ?? ""),
+            });
           if (operation === "update" && model === "GenerationJob") {
             const mutableArgs = args as {
               where?: { id?: string };
@@ -138,7 +173,22 @@ export function createLeaseFencedPrisma(
             const isLeasedJob = mutableArgs.where?.id === lease.jobId;
             const status = mutableArgs.data?.status;
             const safeErrorCode = mutableArgs.data?.safeErrorCode;
-            if (
+            // A job that fails after a cancel was asked ends CANCELLED, and
+            // is never scheduled for an automatic retry. A job that already
+            // saved its results (COMPLETED, PARTIAL) keeps them.
+            // This also covers a parent job aggregated by its last child.
+            const targetId = mutableArgs.where?.id;
+            const cancelled =
+              typeof targetId === "string" &&
+              status === "FAILED" &&
+              (await cancelRequested(prisma, targetId));
+            if (cancelled && mutableArgs.data) {
+              mutableArgs.data = {
+                ...mutableArgs.data,
+                status: "CANCELLED",
+                safeErrorCode: "CANCELLED",
+              };
+            } else if (
               status === "FAILED" &&
               isLeasedJob &&
               typeof safeErrorCode === "string" &&

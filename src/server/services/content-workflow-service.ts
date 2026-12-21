@@ -6,10 +6,11 @@ import {
   transitionSummary,
   type WorkflowStatus,
 } from "@/domain/workflow/content-workflow";
+import { approvalBlockers } from "@/domain/strategy/strategy-plan";
 import type { Result } from "@/lib/result/result";
 
 type WorkflowError = {
-  code: "NOT_FOUND" | "INVALID_TRANSITION" | "CONFLICT";
+  code: "NOT_FOUND" | "INVALID_TRANSITION" | "CONFLICT" | "BLOCKED";
   message: string;
 };
 
@@ -37,6 +38,8 @@ export async function changeContentStatus(
       title: true,
       status: true,
       module: true,
+      type: true,
+      currentVersion: { select: { snapshot: true } },
     },
   });
   if (!item)
@@ -52,6 +55,19 @@ export async function changeContentStatus(
         message: "That step is not available for this content.",
       },
     };
+  // Fase 07: a plan is approved only when it is complete enough to act on.
+  if (input.status === "APPROVED") {
+    const blockers = approvalBlockers(
+      item.module,
+      item.type,
+      item.currentVersion?.snapshot ?? null,
+    );
+    if (blockers.length > 0)
+      return {
+        ok: false,
+        error: { code: "BLOCKED", message: blockers.join(" ") },
+      };
+  }
   const updated = await prisma.$transaction(async (tx) => {
     const { count } = await tx.contentItem.updateMany({
       where: { id: item.id, status: input.expectedStatus },

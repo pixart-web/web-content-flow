@@ -18,7 +18,7 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 
 ## 2. Percentagem real de cada uma das 40 fases
 
-**Média simples das 40 fases: 37%** (30% a 15/12 e 33% a 19/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo. A 20/12 ficaram concluídas as fases 03 e 04, e subiram a 12 e a 19 com o catálogo de imagem e vídeo, §15). Por etapa:
+**Média simples das 40 fases: 37% no `main`; 96% no ramo `feat/etapa-ii`** (a tabela abaixo é a de 20/12 de manhã; depois do commit, as fases 06 a 29 e 32 a 40 ficam a 100% no ramo, ver §16. Histórico: 30% a 15/12 e 33% a 19/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo. A 20/12 ficaram concluídas as fases 03 e 04, e subiram a 12 e a 19 com o catálogo de imagem e vídeo, §15). Por etapa:
 
 | Etapa | Média |
 |---|---|
@@ -374,3 +374,29 @@ A etapa III já tem runtime. Falta o código do WCF (fase 12): um catálogo de i
 - **Na app, com o `gemma4:12b-it-qat`:** um pacote de Copy cancelado durante a geração deixou a mãe e as 2 filhas CANCELLED e nenhum conteúdo gravado ("0 of 2 copy assets saved").
 
 **Correção encontrada ao testar:** o formulário de Copy mostrava o público como opcional, mas o esquema exigia-o. Um pedido sem público falhava com "Too small: expected string to have >=2 characters". O campo passou a opcional no esquema, e o worker usa o público do Brand Profile, como já estava previsto no código. A mudança é compatível com os pedidos já guardados.
+
+## 16. Fases 06 a 29 e 32 a 40 (20/12)
+
+Todas as fases que dependiam só do desenvolvimento têm um teste de aceitação que passa e estão aprovadas (✅ no doc [61](../technical/61-master-execution-plan.md)). Estão em commit no ramo local `feat/etapa-ii` (`8d495f9` e o commit seguinte), ainda sem push nem merge.
+
+**Paradas:** a 30 e a 31 são o editor visual (o antigo Experience Studio). A regra "não implementar já o Experience Studio" mantém-se até à D-1.
+
+**O que entrou, por etapa:**
+
+- **II (06 a 11):** perfil da empresa com cada facto ligado ao excerto da fonte; plano de estratégia com aprovação bloqueada sem público ou sem indicador; comparação de nomes com as verificações de marca sempre pendentes; logótipo SVG verificado em três escalas; brand kit em dois formatos com restauro da versão; composição refeita noutro formato sem cortar o título. Páginas novas: Strategy, Naming, Logo, Brand kit.
+- **III (12 a 17):** geração local no ComfyUI (FLUX.2 klein 4B) com histórico; máscara e desfazer; ajustes em lote com os originais confirmados por hash; troca de fundo com o produto intacto; provador com material autorizado e deformações marcadas para revisão; prova A4 em PDF com sangria e 300 dpi, verificada por um preflight. Páginas novas: Images e a edição de cada imagem.
+- **IV (18 a 24):** storyboard com referências estáveis; planos de vídeo com repetição de falhas sem perder o storyboard; montagem com áudio sincronizado ao fotograma; máscara animada; título com profundidade em keyframes; continuidade de personagem por cores; exportação para o Nulls que espera e retoma uma só vez, testada contra o Nulls 0.6.0 real (`POST /api/assets`).
+- **V (25 a 28):** voz PT-PT local (Joana do macOS) só com autorização registada; música procedimental de 15 s com proveniência; mistura sem saturação; legendas e dobragem dentro dos planos.
+- **VI a VIII (29, 32 a 40):** mapa de páginas e ligações órfãs; encomenda simulada com desconto e stock; publicação num site de teste com verificação de metadados e reposição da versão; anúncios bloqueados com texto cortado ou ilegível; vídeo vertical com legendas na zona segura; envio de email simulado com consentimento; agendamento sem duplicados; reconciliação de métricas; orçamento de agentes; ciclo de versões do desktop com reversão.
+
+**Decisões que continuam com o dono:** D-1 (editor visual), D-4 (vozes do sistema em trabalho de clientes), D-5 (ligação ao Kiko), o alojamento Servon (33) e a assinatura Apple (40).
+
+**Páginas na app (separador Studios):** cada fase de 18 a 40 tem uma página no projeto: Storyboard (18, 19), Cinema (20 a 22), Characters (23), Nulls (24), Audio (25 a 28), Site plan (29), Commerce (32), Publishing (33), Ads (34), Vertical video (35), Email (36), Autopilot (37), Analytics (38), Agents (39) e Releases (40). Os resultados ficam como eventos de atividade do projeto e os ficheiros como Assets; não há migrations novas.
+
+**Verificação a 20/12:** réplica local da CI completa (25 passos, 476 testes unitários, 69 de integração, 36 do worker), E2E e cada página testada no browser. Num plano Wan 2.2 real, em três personagens FLUX.2 reais, e numa exportação para o Nulls real (com dados numa pasta temporária).
+
+**Correções feitas ao testar as páginas:** o endereço dos ficheiros de mídia passou a aceitar pedidos `Range` (antes não se podia avançar nos vídeos); as caixas de texto enviam `\r\n` e os parsers só aceitavam `\n`; o título do Cinema saía do fotograma com os valores por omissão; o vídeo vertical cortava o fim da voz; a revisão de continuidade só olhava para as 8 cores principais e não via detalhes pequenos (agora soma os tons próximos); a pré-visualização dos anúncios punha campos internos do Next.js no endereço.
+
+**Limites conhecidos:** o WordPress de teste e os canais de publicação são simulados (sem site de teste ligado nesta máquina, a página Publishing fica vazia). A página Releases só tem dados na app desktop.
+
+**Dependência nova:** `sharp` (Apache 2.0), já usado pelo Next.js. O ffmpeg desta máquina não tem `drawtext` nem `libass`, por isso as legendas são imagens sobrepostas.

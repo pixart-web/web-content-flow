@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { StrategyPlanSnapshotSchema } from "@/domain/strategy/strategy-plan";
 
 import {
   FoundationCopySnapshotSchema,
@@ -1171,6 +1172,16 @@ export function parseRegisteredContentSnapshot(
       title: string;
     }
   | { success: false } {
+  if (module === "COPY" && type === "STRATEGY_PLAN") {
+    const parsed = StrategyPlanSnapshotSchema.safeParse(snapshot);
+    return parsed.success
+      ? {
+          success: true,
+          data: parsed.data as unknown as GeneralCopySnapshot,
+          title: parsed.data.title,
+        }
+      : { success: false };
+  }
   if (module === "COPY" && type === "FOUNDATION_COPY") {
     const parsed = FoundationCopySnapshotSchema.safeParse(snapshot);
     return parsed.success

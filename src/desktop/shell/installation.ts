@@ -158,6 +158,8 @@ export function runtimeEnv(input: {
   tokens: ReturnType<typeof launchTokens>;
   settings: InstallationSettings;
   mediaDir?: string;
+  // Lets the app read the release history (fase 40).
+  installRoot?: string;
 }): Record<string, string> {
   const origin = `http://127.0.0.1:${input.port}`;
   const model = input.settings.localModel;
@@ -179,6 +181,7 @@ export function runtimeEnv(input: {
     AI_FAKE_OPENAI_ENABLED: "false",
     AI_MAX_CONCURRENT_REQUESTS: "1",
     ...(input.mediaDir ? { MEDIA_DIR: input.mediaDir } : {}),
+    ...(input.installRoot ? { WCF_INSTALL_ROOT: input.installRoot } : {}),
     ...(model
       ? {
           AI_PROVIDER_DEFAULT: "LOCAL",

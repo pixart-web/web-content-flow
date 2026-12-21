@@ -30,7 +30,14 @@ export const ASSET_ROLES: Partial<Record<AssetKind, Record<string, string>>> = {
     mono: "Single-colour logo",
   },
   FONT: { heading: "Heading font", body: "Body font", accent: "Accent font" },
-  IMAGE: { hero: "Hero image", product: "Product photo", pattern: "Pattern" },
+  IMAGE: {
+    hero: "Hero image",
+    product: "Product photo",
+    pattern: "Pattern",
+    // Fase 16: try-on only uses material marked as authorised.
+    "model-release": "Person photo (release on file)",
+    garment: "Garment cut-out",
+  },
 };
 
 export const MAX_ASSET_BYTES = 25 * 1024 * 1024;

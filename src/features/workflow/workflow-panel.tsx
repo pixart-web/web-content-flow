@@ -3,6 +3,7 @@ import {
   WORKFLOW_LABELS,
   type WorkflowStatus,
 } from "@/domain/workflow/content-workflow";
+import { approvalBlockers } from "@/domain/strategy/strategy-plan";
 
 import { WorkflowButtons } from "./workflow-buttons";
 
@@ -10,8 +11,23 @@ import { WorkflowButtons } from "./workflow-buttons";
 export function WorkflowPanel({
   item,
 }: {
-  item: { id: string; title: string; status: WorkflowStatus };
+  item: {
+    id: string;
+    title: string;
+    status: WorkflowStatus;
+    module?: string;
+    type?: string;
+    currentVersion?: { snapshot: unknown } | null;
+  };
 }) {
+  const blockers =
+    item.module && item.type
+      ? approvalBlockers(
+          item.module,
+          item.type,
+          item.currentVersion?.snapshot ?? null,
+        )
+      : [];
   return (
     <section
       aria-label="Approval"
@@ -28,7 +44,11 @@ export function WorkflowPanel({
           </span>
         </p>
       </div>
-      <WorkflowButtons itemId={item.id} status={item.status} />
+      <WorkflowButtons
+        blockers={blockers}
+        itemId={item.id}
+        status={item.status}
+      />
     </section>
   );
 }

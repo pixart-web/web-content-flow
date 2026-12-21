@@ -169,7 +169,8 @@ export const CopyGenerationRequestSchema = z
     topic: text(2, 1000),
     audience: z
       .object({
-        summary: text(2, 1000),
+        // Optional: the worker falls back to the Brand Profile's audience.
+        summary: text(2, 1000).optional(),
         awarenessLevel: AudienceAwarenessLevelSchema.optional(),
         painPoints: list(0, 10).optional(),
         desiredOutcomes: list(0, 10).optional(),

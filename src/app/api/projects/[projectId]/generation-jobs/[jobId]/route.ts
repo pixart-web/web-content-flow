@@ -28,6 +28,7 @@ export async function GET(
     attempt: job.attempt,
     maxAttempts: job.maxAttempts,
     safeErrorCode: job.safeErrorCode,
+    cancelRequested: job.cancelRequestedAt !== null,
     steps: job.steps.map((step) => ({
       key: step.key,
       label: step.label,

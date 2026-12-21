@@ -14,7 +14,9 @@ import { handleVideoJob } from "./handlers/video-handler";
 import { handleCopyJob } from "./handlers/copy-handler";
 import { handleCalendarJob } from "./handlers/calendar-handler";
 import {
+  cancelRequested,
   createLeaseFencedPrisma,
+  JobCancelledError,
   LeaseLostError,
   leaseDurationMs,
   releaseJobLease,
@@ -39,11 +41,34 @@ type LeaseRow = {
     | "CALENDAR";
 };
 
+// How often a running job checks whether someone cancelled it.
+export const CANCEL_POLL_MS = 2_000;
+
 export async function reconcileExpiredLeases(prisma: PrismaClient) {
+  const now = new Date();
+  // A worker that died after a cancel was asked: the job ends here instead
+  // of running again.
+  await prisma.generationJob.updateMany({
+    where: {
+      status: { in: ["RUNNING", "VALIDATING", "SAVING"] },
+      leaseExpiresAt: { lt: now },
+      cancelRequestedAt: { not: null },
+    },
+    data: {
+      status: "CANCELLED",
+      safeErrorCode: "CANCELLED",
+      completedAt: now,
+      leaseToken: null,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      lastLeaseHeartbeatAt: null,
+    },
+  });
   return prisma.generationJob.updateMany({
     where: {
       status: { in: ["RUNNING", "VALIDATING", "SAVING"] },
-      leaseExpiresAt: { lt: new Date() },
+      leaseExpiresAt: { lt: now },
+      cancelRequestedAt: null,
     },
     data: {
       status: "QUEUED",
@@ -74,6 +99,7 @@ export async function leaseNextJob(
       SELECT id
       FROM "GenerationJob"
       WHERE status = 'QUEUED'
+        AND "cancelRequestedAt" IS NULL
         AND "availableAt" <= NOW()
         AND attempt < "maxAttempts"
         AND (
@@ -142,18 +168,59 @@ export async function processNextJob(
       leaseAbort.abort();
     },
   });
+  // A cancel stops the provider call (the abort signal) and, through the
+  // lease fence, every later result write.
+  const cancelWatch = setInterval(() => {
+    void cancelRequested(prisma, job.id).then(
+      (cancelled) => {
+        if (cancelled) leaseAbort.abort();
+      },
+      () => undefined,
+    );
+  }, CANCEL_POLL_MS);
+  cancelWatch.unref();
   const fencedPrisma = createLeaseFencedPrisma(prisma, lease);
   try {
     await runWithGenerationSignal(leaseAbort.signal, () =>
       dispatchJob(fencedPrisma, job),
     );
   } catch (error: unknown) {
-    if (!(error instanceof LeaseLostError) && !leaseLost) throw error;
+    if (
+      !(error instanceof LeaseLostError) &&
+      !(error instanceof JobCancelledError) &&
+      !leaseLost
+    )
+      throw error;
   } finally {
+    clearInterval(cancelWatch);
     stopHeartbeat();
+    if (!leaseLost) await finishCancelledJob(prisma, lease);
     await releaseJobLease(prisma, lease);
   }
   return true;
+}
+
+// A handler that stopped on a cancel without recording it (the error left
+// the handler) still ends CANCELLED. Saved results keep their status.
+async function finishCancelledJob(prisma: PrismaClient, lease: JobLease) {
+  const now = new Date();
+  const { count } = await prisma.generationJob.updateMany({
+    where: {
+      id: lease.jobId,
+      leaseToken: lease.leaseToken,
+      cancelRequestedAt: { not: null },
+      status: { in: ["QUEUED", "RUNNING", "VALIDATING", "SAVING", "FAILED"] },
+    },
+    data: { status: "CANCELLED", safeErrorCode: "CANCELLED", completedAt: now },
+  });
+  if (count > 0)
+    await prisma.generationJobStep.updateMany({
+      where: {
+        jobId: lease.jobId,
+        status: { in: ["PENDING", "RUNNING", "FAILED"] },
+      },
+      data: { status: "CANCELLED", completedAt: now },
+    });
 }
 
 async function dispatchJob(fencedPrisma: PrismaClient, job: LeaseRow) {

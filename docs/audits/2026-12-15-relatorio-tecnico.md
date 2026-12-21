@@ -18,14 +18,14 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 
 ## 2. Percentagem real de cada uma das 40 fases
 
-**Média simples das 40 fases: 33%** (30% a 15/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo). Por etapa:
+**Média simples das 40 fases: 37%** (30% a 15/12 e 33% a 19/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo. A 20/12 ficaram concluídas as fases 03 e 04, e subiram a 12 e a 19 com o catálogo de imagem e vídeo, §15). Por etapa:
 
 | Etapa | Média |
 |---|---|
-| I · Fundação | 88% |
+| I · Fundação | **100%** |
 | II · Inteligência e marca | 38% |
-| III · Design e imagem | 0% |
-| IV · Vídeo e cinema | 26% |
+| III · Design e imagem | 7% |
+| IV · Vídeo e cinema | 29% |
 | V · Áudio | 10% |
 | VI · Websites e comércio | 29% |
 | VII · Marketing e automação | 51% |
@@ -35,8 +35,8 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 |---|---|---|
 | 01 Auditoria e consolidação | **100%** | ✓ comandos reais identificados · ✓ CI repetida em ambiente limpo · ✓ falhas registadas por módulo · ✓ E2E incluído (67 passam e 0 falham) |
 | 02 Local AI Runtime | **100%** | ✓ inferência local · ✓ sem pedidos fora da máquina · ✓ recuperação de modelo em falta · ✓ sem downloads automáticos (`pnpm ai:acceptance`) |
-| 03 Model Hub | 60% | ✓ digest fixo por versão · ✓ licença aceite antes do download · ✓ ficheiro alterado rejeitado (teste com Ollama simulado) · ✗ prova com um modelo real alterado · ✗ catálogo de modelos de imagem, vídeo e voz |
-| 04 Creative Processing Engine | 80% | ✓ fila com leases e tentativas · ✓ cancelamento (texto e vídeo) · ✓ contrato `Job` definido · ✓ idempotência e cancelamento seguro dos renders de vídeo (19/12) · ✗ motor comum numa só tabela (D-8) |
+| 03 Model Hub | **100%** | ✓ digest fixo por versão · ✓ licença aceite antes do download · ✓ ficheiro alterado rejeitado · ✓ prova com modelos reais alterados (`pnpm models:verify --tamper-proof`, 20/12) · ✓ catálogo de imagem e vídeo com versão, licença e SHA-256 (`src/desktop/ai/comfyui-catalog.ts`). A voz entra no catálogo na fase 25 (D-4) |
+| 04 Creative Processing Engine | **100%** | ✓ fila com leases e tentativas · ✓ cancelamento de texto (20/12) e de vídeo · ✓ contrato `Job` definido · ✓ idempotência e cancelamento seguro dos renders de vídeo (19/12) · ✓ motor comum sobre as duas tabelas (`src/server/jobs/job-engine.ts`, D-8 revista a 20/12) |
 | 05 Creative Library | **100%** | ✓ importação com `sha256` e tipo real · ✓ isolamento por conta · ✓ revisões imutáveis (`AssetRevision`, 19/12) · ✓ restauro como revisão nova. Prova ao nível do serviço; a interface das revisões ainda não existe |
 | 06 Company Intelligence | 60% | ✓ ingestão de txt, md, PDF, DOCX e WordPress · ✓ RAG isolado por projeto · ✓ perfil da marca a partir do Brief · ✗ facto associado à fonte · ✗ prova com duas empresas |
 | 07 Business & Marketing Strategy | 50% | ✓ plano de campanha · ✓ plano de testes A/B · ✗ plano de negócio por objetivo · ✗ aprovação bloqueada sem público ou indicador |
@@ -44,14 +44,14 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 | 09 Logo & Vector Studio | 0% | ✗ geração de logótipo · ✗ edição vetorial · ✗ exportação SVG · ✗ verificação de transparência e escala. Hoje só se carregam logótipos |
 | 10 Brand Kit & Guidelines | 80% | ✓ paleta · ✓ logótipos e fontes nos Assets · ✓ versões e restauro · ✓ exportação das guidelines · ✗ aplicação a formatos visuais |
 | 11 Graphic Design | 0% | ✗ composição · ✗ formatos · ✗ redimensionamento seguro · ✗ exportação |
-| 12 AI Image Generation | 0% | ✗ runtime de imagem funcional (ver §6) · ✗ geração · ✗ histórico com modelo e parâmetros · ✗ modelo no catálogo |
+| 12 AI Image Generation | 50% | ✓ runtime de imagem funcional (ComfyUI com o FLUX.2 klein 4B, §14) · ✓ modelo no catálogo (20/12) · ✗ geração a partir do WCF · ✗ histórico com modelo e parâmetros |
 | 13 Advanced Image Editor | 0% | ✗ máscaras · ✗ desfazer · ✗ camadas · ✗ exportação |
 | 14 Photography | 0% | ✗ ajustes · ✗ lotes · ✗ originais preservados por hash · ✗ exportação |
 | 15 Product Photography | 0% | ✗ remoção de fundo · ✗ troca de fundo · ✗ área protegida · ✗ lotes |
 | 16 Fashion & Virtual Try-On | 0% | ✗ peças · ✗ material autorizado · ✗ deteção de deformações · ✗ revisão |
 | 17 Print & Publishing | 0% | ✗ formatos de impressão · ✗ sangria · ✗ fontes embebidas · ✗ prova A4 |
 | 18 Storyboard & Script Studio | 60% | ✓ guião · ✓ shot list e locução · ✓ documento de cenas com IDs estáveis (CS-A1) · ✗ conversão do guião em cenas · ✗ persistência e reordenação na app |
-| 19 AI Video Generation | 67% | ✓ adaptador ComfyUI (local) · ✓ adaptador MiniMax (pago, opcional) · ✓ cancelamento · ✓ modelo, parâmetros e seed guardados · ✗ runtime local instalado nesta máquina · ✗ repetir uma falha sem perder o storyboard |
+| 19 AI Video Generation | 83% | ✓ adaptador ComfyUI (local) · ✓ adaptador MiniMax (pago, opcional) · ✓ cancelamento · ✓ modelo, parâmetros e seed guardados · ✓ runtime local instalado e verificado nesta máquina (Wan 2.2, SHA-256 a 20/12) · ✗ repetir uma falha sem perder o storyboard |
 | 20 Cinema Studio | 57% | ✓ montagem de clips · ✓ áudio · ✓ legendas como faixa · ✓ timeline em fotogramas (CS-A2, `src/domain/cinema/timeline.ts`) · ✗ exportação atómica · ✗ sincronização em amostras · ✗ editor de montagem |
 | 21 Visual Effects Studio | 0% | ✗ máscaras animadas · ✗ efeitos · ✗ comparação de fotogramas · ✗ exportação |
 | 22 Motion Graphics & 3D | 0% | ✗ títulos · ✗ profundidade · ✗ animação · ✗ validação de posições |
@@ -331,3 +331,46 @@ O ComfyUI não é atualizado, para não mexer no que o Nulls usa. Falta apenas d
 
 A etapa III já tem runtime. Falta o código do WCF (fase 12): um catálogo de imagem com o modelo e a licença, o workflow de imagem no cliente ComfyUI já existente, e o histórico com o modelo, os parâmetros e a imagem.
 
+
+## 15. Fases 03 e 04 concluídas (20/12)
+
+### Fase 03: Model Hub
+
+**Critério:** verificar versão, licença e hash antes de ativar um modelo, e rejeitar um ficheiro alterado.
+
+| Peça | O que faz |
+|---|---|
+| `src/desktop/ai/comfyui-catalog.ts` | Catálogo de imagem e vídeo: FLUX.2 [klein] 4B FP8 e Wan 2.2 TI2V 5B. Cada ficheiro tem caminho, tamanho, SHA-256 (o id LFS do Hugging Face) e origem. Só aceita licenças Apache-2.0 ou MIT, e indica a versão mínima do ComfyUI |
+| `src/desktop/ai/model-integrity.ts` | Calcula o SHA-256 de cada ficheiro em streaming, sem o carregar todo para a memória. Para o Ollama verifica cada blob pelo nome, o manifesto fixado no catálogo e as listas de manifestos dos modelos MLX (`qwen3.5`). Também apanha um manifesto local editado para apontar para outros pesos |
+| `src/desktop/ai/comfyui-models.ts` | Só ativa o modelo com a licença aceite, a versão do ComfyUI igual ou superior à mínima e todos os ficheiros íntegros |
+| `wcf:ai-activate` (desktop) | Verifica no disco os blobs do Ollama antes de ativar um modelo de texto |
+
+**Prova com os modelos reais deste Mac** (`pnpm models:verify --tamper-proof`, 53 s no total):
+- **Modelos verificados:** FLUX.2 klein (12,45 GB, 4 s), Wan 2.2 (18,1 GB, 6 s), `gemma4:12b-it-qat`, `qwen3.5:4b`, `qwen3.5:9b`, `ministral-3:3b`, `phi4-mini:3.8b` e `granite4:3b`.
+- **Cópias alteradas:** um clone APFS do FLUX.2 com 1 byte trocado no VAE é rejeitado na ativação, e um clone do `granite4:3b` com 1 byte trocado nos pesos também. Os originais nunca são escritos, e os clones são apagados no fim.
+- **Testes:** `model-integrity.test.ts`, com 8 testes: catálogo, licença não comercial recusada, versões, ficheiro alterado, de tamanho diferente ou em falta, ativação, manifesto editado e lista de manifestos.
+
+### Fase 04: Creative Processing Engine
+
+**Critério:** cancelar uma tarefa e reiniciar a fila sem duplicar resultados. Para o vídeo, ficou provado a 19/12 (§13). Faltava o texto: o campo `GenerationJob.cancelRequestedAt` existia no schema, mas nenhum código o usava, e por isso não era possível cancelar uma tarefa de texto.
+
+| Situação | O que acontece |
+|---|---|
+| Tarefa em espera | Fica CANCELLED de imediato. O worker só aluga linhas QUEUED com `FOR UPDATE SKIP LOCKED`, por isso o cancelamento e o worker não podem ganhar os dois |
+| Tarefa em curso | Fica com `cancelRequestedAt`. O worker vê o pedido em 2 s e aborta a chamada ao modelo. A vedação do lease recusa todas as escritas de resultados seguintes (conteúdos, versões e eventos), e a falha que daí resulta é registada como CANCELLED, sem nova tentativa automática |
+| Cancelamento depois de gravar | O resultado fica, e a tarefa termina COMPLETED. Nunca fica uma tarefa CANCELLED com resultado |
+| Worker que morre depois do cancelamento | O reinício da fila marca a tarefa CANCELLED em vez de a voltar a pôr na fila |
+| Tarefa-mãe | Cancela as filhas e fecha a mãe quando já não houver nenhuma por correr |
+
+**Motor comum (D-8 revista):** `src/server/jobs/job-engine.ts` põe as duas tabelas no vocabulário do contrato `Job` (`contractStatus`), com um só cancelamento (`cancelJob`) e uma lista por projeto (`listProjectJobs`). Não foi preciso nenhuma migration. Juntar as duas numa só tabela era uma refatoração estrutural e não acrescentava nada ao critério.
+
+**Interface:** o cartão de progresso das tarefas tem agora um botão "Cancel", através da server action `cancelGenerationJobAction`.
+
+**Prova:**
+- **Testes:** `tests/worker/job-cancellation.worker.test.ts`, com 10 testes: execução normal, tarefa em espera, em curso, cancelamento tardio, reinício com e sem cancelamento, mãe e filhas, conta alheia, motor sobre as duas tabelas e mapeamento dos estados.
+- **Mutações:** com a vedação dos resultados desligada falha o teste da tarefa em curso, e com o reinício a ignorar o cancelamento falha o teste do reinício.
+- **Réplica da CI:** 23 de 25 passos à primeira, com 53 testes de integração e 35 do worker. O lint (`console.log` no script e tipos `import()` no teste) e um teste de componente (a server action nova precisava de mock) foram corrigidos e repetidos: 423 unitários, typecheck, lint e Prettier limpos.
+- **E2E:** 67 passam e 0 falham.
+- **Na app, com o `gemma4:12b-it-qat`:** um pacote de Copy cancelado durante a geração deixou a mãe e as 2 filhas CANCELLED e nenhum conteúdo gravado ("0 of 2 copy assets saved").
+
+**Correção encontrada ao testar:** o formulário de Copy mostrava o público como opcional, mas o esquema exigia-o. Um pedido sem público falhava com "Too small: expected string to have >=2 characters". O campo passou a opcional no esquema, e o worker usa o público do Brand Profile, como já estava previsto no código. A mudança é compatível com os pedidos já guardados.

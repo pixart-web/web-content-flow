@@ -11,6 +11,12 @@ const STUDIOS = [
     text: "Turn a script into scenes, reorder them safely and render a shot locally.",
   },
   {
+    slug: "video-tools",
+    title: "Video tools",
+    phases: "18 · 22 · 34 · 35",
+    text: "Local open-source tools: animated title cards, shorts from a long video, shot breakdown and delivery checks.",
+  },
+  {
     slug: "cinema",
     title: "Cinema, effects and motion",
     phases: "20 · 21 · 22",

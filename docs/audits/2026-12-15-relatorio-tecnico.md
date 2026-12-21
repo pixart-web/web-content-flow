@@ -18,7 +18,7 @@ Assim cada número pode ser verificado por outra pessoa e só sobe quando há um
 
 ## 2. Percentagem real de cada uma das 40 fases
 
-**Média simples das 40 fases: 37% no `main`; 96% no ramo `feat/etapa-ii`** (a tabela abaixo é a de 20/12 de manhã; depois do commit, as fases 06 a 29 e 32 a 40 ficam a 100% no ramo, ver §16. Histórico: 30% a 15/12 e 33% a 19/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo. A 20/12 ficaram concluídas as fases 03 e 04, e subiram a 12 e a 19 com o catálogo de imagem e vídeo, §15). Por etapa:
+**Média simples das 40 fases: 96% no `main` a 21/12** (a tabela abaixo é a de 20/12 de manhã, com 37%; depois disso as fases 06 a 29 e 32 a 40 ficaram a 100% e entraram no `main` a 21/12 com o PR #103, ver §16. Histórico: 30% a 15/12 e 33% a 19/12. A 19/12 subiram as fases 20 e 30, com a CS-A2 e a WS-A2, as fases 05 e 29, com a persistência da D-2, e a fase 04, com a idempotência dos renders de vídeo. A 20/12 ficaram concluídas as fases 03 e 04, e subiram a 12 e a 19 com o catálogo de imagem e vídeo, §15). Por etapa:
 
 | Etapa | Média |
 |---|---|
@@ -377,7 +377,9 @@ A etapa III já tem runtime. Falta o código do WCF (fase 12): um catálogo de i
 
 ## 16. Fases 06 a 29 e 32 a 40 (20/12)
 
-Todas as fases que dependiam só do desenvolvimento têm um teste de aceitação que passa e estão aprovadas (✅ no doc [61](../technical/61-master-execution-plan.md)). Estão em commit no ramo local `feat/etapa-ii` (`8d495f9` e o commit seguinte), ainda sem push nem merge.
+Todas as fases que dependiam só do desenvolvimento têm um teste de aceitação que passa e estão aprovadas (✅ no doc [61](../technical/61-master-execution-plan.md)). Entraram no `main` a 21/12 com o PR #103 (`6cb6bd0`), depois do #101 (`e28df2c`) e do #102 (`c436338`). Para a CI do GitHub passar foi preciso instalar o ffmpeg no runner Ubuntu e recalibrar a estimativa de largura do texto para a DejaVu em negrito, a fonte de recurso em Linux.
+
+**Por resolver antes de um deploy:** o `Dockerfile` de produção (bookworm-slim) não instala ffmpeg nem fontes, por isso os estúdios de vídeo, áudio e gráficos não funcionariam no contentor.
 
 **Paradas:** a 30 e a 31 são o editor visual (o antigo Experience Studio). A regra "não implementar já o Experience Studio" mantém-se até à D-1.
 

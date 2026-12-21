@@ -1,0 +1,38 @@
+{
+  "summary": {
+    "duration": 25.867,
+    "shots": 4,
+    "verdict": "Mixed production: code / template render 93% + still image + pan/zoom 7%; audio: voice",
+    "confidence": 0.861
+  },
+  "shots": [
+    {
+      "id": "shot_001",
+      "start": 0.0,
+      "end": 8.0,
+      "verdict": "code / template render",
+      "transition_in": "start"
+    },
+    {
+      "id": "shot_002",
+      "start": 8.0,
+      "end": 16.0,
+      "verdict": "code / template render",
+      "transition_in": "cut"
+    },
+    {
+      "id": "shot_003",
+      "start": 16.0,
+      "end": 24.0,
+      "verdict": "code / template render",
+      "transition_in": "cut"
+    },
+    {
+      "id": "shot_004",
+      "start": 24.0,
+      "end": 25.867,
+      "verdict": "still image + pan/zoom",
+      "transition_in": "cut"
+    }
+  ]
+}

@@ -58,10 +58,12 @@ export type Layout = Readonly<{
 }>;
 
 // Average glyph advance as a share of the font size. Deliberately wide so
-// real fonts end up narrower than the estimate, never wider.
+// real fonts end up narrower than the estimate, never wider. Calibrated on
+// the widest common fallback, DejaVu in bold (Linux servers and CI), which
+// is up to 19% wider than the old 0.58/0.6 figures.
 const ADVANCE: Record<FontRole, number> = {
-  sans: 0.6,
-  serif: 0.58,
+  sans: 0.7,
+  serif: 0.69,
   mono: 0.62,
 };
 
@@ -71,7 +73,7 @@ export const estimateWidth = (text: string, size: number, role: FontRole) =>
       sum +
       size *
         (char === " "
-          ? 0.3
+          ? 0.35
           : /[A-Z0-9MW@%]/.test(char)
             ? ADVANCE[role] * 1.15
             : /[iljt.,'!|:;]/.test(char)

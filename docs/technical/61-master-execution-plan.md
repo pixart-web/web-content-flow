@@ -93,7 +93,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 | Fase | Entrega | Depende de | Teste de aceitação | Hist. | Estado verificado e evidência |
 |---|---|---|---|---|---|
 | 11 | Graphic Design | 10 | Redimensionar uma composição quadrada para vertical sem cortar o título | P | ⏳ |
-| 12 | AI Image Generation | 03 04 05 | Gerar localmente e reabrir o histórico com modelo, parâmetros e imagem | V | ⏳ 🔒 Não há código no WCF, só os packs de prompts de imagem. O Ollama partilhado tem um `x/flux2-klein` que não foi instalado pelo WCF e cuja licença não está verificada nem no catálogo. Decisão D-3 |
+| 12 | AI Image Generation | 03 04 05 | Gerar localmente e reabrir o histórico com modelo, parâmetros e imagem | V | ⏳ 🔒 Não há código no WCF, só os packs de prompts de imagem. O Ollama partilhado tem um `x/flux2-klein` que não foi instalado pelo WCF e cuja licença não está verificada nem no catálogo. Decisão D-3 **20/12:** o runtime está pronto (D-3: ComfyUI com o FLUX.2 [klein] 4B, Apache 2.0, provado localmente). Ainda não há código no WCF |
 | 13 | Advanced Image Editor | 12 | Editar uma máscara e confirmar que desfazer repõe o original | P | ⏳ |
 | 14 | Photography | 13 | Aplicar ajustes a um lote e comparar os originais por hash | P | ⏳ |
 | 15 | Product Photography | 14 | Trocar o fundo e verificar a integridade da área protegida do produto | P | ⏳ |
@@ -165,7 +165,7 @@ O Core gere o cliente, a marca, o projeto, as permissões, a biblioteca e a fila
 |---|---|---|---|
 | D-1 | O plano novo levanta o "não implementar já o Experience Studio" para a etapa VI (WS-A3, fases 30 e 31)? | O editor visual é o antigo Experience Studio | Sim, mas só depois de WS-A1 e WS-A2 persistidos. Até lá, só esquemas |
 | D-2 | Persistência dos contratos: tabela aditiva de revisões de ativos (`AssetRevision`) e documentos Studio versionados. O `tenantId` é a conta dona (`User`) | Fases 05, 18, 29 e o teste entre Studios | Migration aditiva, sem tocar nos dados existentes. `tenantId` = conta, e o `Client` continua a ser um agrupamento ✅ **Aprovada a 19/12** e feita (migration `20261219100000_studio_persistence`) |
-| D-3 | Modelo de imagem local (FLUX.2 klein, SDXL ou outro) e verificação da licença | Fases 12 a 17 | Verificar a licença do `x/flux2-klein` que já está no Ollama partilhado antes de qualquer download novo |
+| D-3 | Modelo de imagem local (FLUX.2 klein, SDXL ou outro) e verificação da licença | Fases 12 a 17 | Verificar a licença do `x/flux2-klein` que já está no Ollama partilhado antes de qualquer download novo **19/12:** a licença está verificada: o `x/flux2-klein` instalado é o 4B, com Apache 2.0 e uso comercial permitido; o 9B é não comercial e fica excluído. O Ollama desta máquina não corre modelos de imagem. ✅ **Aprovada a 20/12:** o runtime é o ComfyUI (opção A), com o FLUX.2 [klein] 4B FP8 e só ficheiros de repositórios Apache 2.0 ([relatório §14](../audits/2026-12-15-relatorio-tecnico.md#14-d-3-licença-do-modelo-de-imagem-1912)) **20/12:** os ficheiros foram descarregados e verificados, e foi gerada uma imagem de prova no ComfyUI local (66 s com os modelos já carregados) |
 | D-4 | TTS local (Piper, Kokoro ou outro) e licença das vozes | Fases 25, 28 e 35 | Escolher um modelo com licença comercial e vozes autorizadas |
 | D-5 | Contrato WCF ↔ Kiko (ADR-076) | Fase 37 | API `/api/v1/` versionada e revalidação da aprovação antes de publicar |
 | D-6 | Contrato de alojamento Servon | Fase 33 (WS-A5) | Adaptador separado do WordPress, com prévia, ativação e reversão sem DNS real |

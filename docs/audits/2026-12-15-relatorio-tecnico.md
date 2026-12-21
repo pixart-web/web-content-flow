@@ -126,7 +126,7 @@ A etapa III está a 0% sobretudo porque não há nenhum runtime de imagem funcio
 | `gemma3:4b-it-qat` | 4,0 GB | Não usado | Fora do catálogo |
 | `bge-m3` | 1,2 GB | Embeddings do conhecimento | Em uso (doc 53) |
 | `qwen3-embedding:0.6b`, `nomic-embed-text` | 0,6 e 0,3 GB | Avaliados para embeddings | Fora do catálogo |
-| `x/flux2-klein` | 5,7 GB | Imagem | **Não funciona:** o Ollama responde "image generation models are not currently supported". O ficheiro de licença do modelo é Apache-2.0, mas a verificação na fonte ainda está por fazer. Não foi instalado pelo WCF |
+| `x/flux2-klein` | 5,7 GB | Imagem | **Licença verificada a 19/12:** é o FLUX.2 [klein] 4B destilado em FP4, com licença Apache 2.0 e uso comercial permitido (§14). **Não corre neste Ollama:** a API e a linha de comandos respondem "image generation models are not currently supported". Não foi instalado pelo WCF **20/12:** o mesmo modelo (4B, FP8) passou a correr no ComfyUI local (§14) |
 
 **Outros runtimes nesta máquina:**
 
@@ -267,4 +267,67 @@ A D-2 foi aprovada pelo dono a 19/12. Tudo é aditivo: migration `20261219100000
 **Fora desta entrega:**
 - Juntar `GenerationJob` e `VideoRender` numa só tabela `Job` (decisão D-8).
 - Cancelar a tarefa no próprio fornecedor: o MiniMax não tem API para isso, e o ComfyUI precisaria de `/interrupt`.
+
+## 14. D-3: licença do modelo de imagem (19/12)
+
+**Que modelo está instalado.** O `x/flux2-klein:latest` do Ollama partilhado foi identificado pelos próprios ficheiros, só por leitura:
+- `model_index.json`: `Flux2KleinPipeline`, destilado, FP4, 7,98 mil milhões de parâmetros no total;
+- transformer: origem `klein-4b-distilled`, com 5 + 20 blocos;
+- codificador de texto: Qwen3 com `hidden_size` 2560, ou seja, Qwen3-4B;
+- tamanho: 5,7 GB, igual à etiqueta `4b` da página do Ollama.
+
+**A licença, nas fontes oficiais:**
+
+| Variante | Licença | Uso comercial | Fonte |
+|---|---|---|---|
+| FLUX.2 [klein] 4B (destilado e base, FP8 e NVFP4 incluídos) | Apache 2.0, sem acesso condicionado | Sim | Cartão do modelo no Hugging Face (`black-forest-labs/FLUX.2-klein-4B`), anúncio da BFL de 15/01/2026 e página `ollama.com/x/flux2-klein` |
+| FLUX.2 [klein] 9B | FLUX Non-Commercial License, com acesso condicionado | Não (precisa de uma licença comercial à parte) | Cartão `FLUX.2-klein-9B` e o mesmo anúncio |
+
+- O repositório Apache 2.0 do 4B inclui as pastas `vae` e `text_encoder`. Por isso o VAE e o Qwen3-4B que vêm com ele estão cobertos pela mesma licença.
+- O cartão do modelo pede que se respeite a política de utilização da BFL (nada de conteúdo ilegal, enganador ou de abuso) e recomenda filtros de conteúdo. Não restringe a licença.
+
+**Decisão sobre o modelo:** proposto o FLUX.2 [klein] 4B, Apache 2.0. Fica excluído o 9B (não comercial) e qualquer outro modelo com licença não comercial.
+
+**O runtime ainda está por escolher.** O Ollama 0.40.16 desta máquina (Homebrew) recusa modelos de imagem, tanto pela API como pela linha de comandos. O blogue do Ollama chama "experimental" à geração de imagens em macOS e não documenta nenhum endpoint REST. Nesta máquina não há ComfyUI, `uv` nem `mflux`.
+
+| Opção | Licença do runtime | O que é preciso | Prós | Contras |
+|---|---|---|---|---|
+| **A. ComfyUI** (processo separado, HTTP local) | GPL-3.0, sem ligação ao código do WCF | Instalar o ComfyUI e descarregar `flux-2-klein-4b-fp8` (BFL, Apache 2.0), `qwen_3_4b` e `flux2-vae` (reempacotados pela Comfy-Org) | O WCF já tem um cliente ComfyUI para o vídeo (`comfyui-client.ts`); o mesmo servidor serve imagem e vídeo; edição de imagem e máscaras para as fases 13 a 15 | Instalação mais pesada. A licença dos ficheiros reempacotados pela Comfy-Org não está escrita na página (os originais são Apache 2.0) |
+| **B. mflux** (MLX nativo, Python) | MIT | `uv tool install mflux` e descarregar os pesos do repositório Apache 2.0 da BFL | Leve, nativo em Apple Silicon, pesos tirados diretamente da fonte com a licença verificada | Sem servidor HTTP: o WCF teria de o chamar como processo. Menos útil para a edição de imagem |
+| C. Ollama oficial (app de macOS) | MIT | Trocar a instalação Homebrew do Ollama | Usa os pesos que já existem, sem download | O Ollama é partilhado com o Kiko (não se lhe mexe); funcionalidade experimental; sem API REST documentada |
+
+**Recomendação: A (ComfyUI), com o FLUX.2 [klein] 4B FP8.** É o único que já tem integração no WCF, serve as etapas III (imagem) e IV (vídeo), e fica opcional, como hoje. Antes de qualquer download:
+- confirmar o tamanho de cada ficheiro e a licença dos ficheiros da Comfy-Org;
+- em alternativa, converter a partir do repositório da BFL.
+
+O disco tem 90 GB livres (80% ocupado).
+
+**Decisão do dono, a 20/12:** o runtime é o ComfyUI (opção A), com o FLUX.2 [klein] 4B FP8.
+
+**Os ficheiros**, com a licença e o acesso livre confirmados na API do Hugging Face. Todos vêm de repositórios Apache 2.0, sem acesso condicionado:
+
+| Ficheiro | Pasta do ComfyUI | Repositório | Tamanho |
+|---|---|---|---|
+| `flux-2-klein-4b-fp8.safetensors` | `models/diffusion_models` | `black-forest-labs/FLUX.2-klein-4b-fp8` | 4,07 GB |
+| `qwen_3_4b.safetensors` | `models/text_encoders` | `Comfy-Org/Flux-2-Klein-4B` (`split_files/text_encoders`) | 8,04 GB |
+| `flux2-vae.safetensors` | `models/vae` | `Comfy-Org/Flux-2-Klein-4B` (`split_files/vae`) | 336 MB |
+
+**Porque não se usa o VAE que o tutorial do ComfyUI indica:** o tutorial vai buscá-lo a `Comfy-Org/Flux-2-Dev`, um repositório com licença não comercial do FLUX dev. A cópia com o mesmo nome em `Comfy-Org/Flux-2-Klein-4B` é Apache 2.0.
+
+**Instalação:** não é preciso instalar nada. O ComfyUI já está instalado nesta máquina e é partilhado com o Nulls.
+- **Onde:** `/Users/tiago/Claude/ComfyUI`, versão v0.46.0, sem alterações locais no git.
+- **Ambiente:** `.venv` com Python 3.12.16 e PyTorch 2.15 (MPS disponível).
+- **Suporte ao klein:** já existe no código (`Flux2`, `KleinTokenizer`) e no blueprint "Image Edit (Flux.2 Klein 4B)".
+- **Endereço:** escuta em `127.0.0.1:8188`, o mesmo que o WCF e o Nulls usam por omissão.
+- **Modelos atuais:** só os do vídeo, Wan 2.2 (cerca de 17 GB).
+
+O ComfyUI não é atualizado, para não mexer no que o Nulls usa. Falta apenas descarregar os três ficheiros da tabela (cerca de 12,45 GB) para as pastas `models/` respetivas, com o SHA-256 verificado.
+
+**Download e prova, a 20/12:**
+- **Download:** os três ficheiros foram descarregados (12,45 GB) e confirmados um a um: o tamanho e o SHA-256 batem certo com o Hugging Face. Ficaram em `ComfyUI/models/diffusion_models`, `text_encoders` e `vae`.
+- **Geração:** o ComfyUI v0.46.0 correu só em 127.0.0.1, em MPS. O workflow foi o do template oficial "Text to Image (FLUX.2 Klein 4B Distilled)": 4 passos, CFG 1, 1024×1024.
+- **Resultado:** uma imagem correta. A primeira geração levou 91 s, incluindo carregar os modelos; a seguinte, com os modelos já carregados, 66 s.
+- **Fim do teste:** o servidor foi desligado.
+
+A etapa III já tem runtime. Falta o código do WCF (fase 12): um catálogo de imagem com o modelo e a licença, o workflow de imagem no cliente ComfyUI já existente, e o histórico com o modelo, os parâmetros e a imagem.
 

@@ -66,6 +66,12 @@ jobs:
           curl -fsk https://localhost:8443/health/ready | grep '"status":"ready"'
           # Postgres must not be published on the host (no "->" mapping).
           ! docker compose --env-file .env.server ps postgres --format '{{.Ports}}' | grep -F -- '->'
+      - name: Media tools and fonts in the image
+        run: |
+          docker compose --env-file .env.server exec -T worker ffmpeg -hide_banner -version
+          docker compose --env-file .env.server exec -T worker ffprobe -hide_banner -version
+          docker compose --env-file .env.server exec -T worker fc-match serif | grep -i dejavu
+          docker compose --env-file .env.server exec -T worker fc-match Arial | grep -i liberation
       - name: Restart keeps the data
         run: |
           docker compose --env-file .env.server down

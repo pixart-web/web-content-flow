@@ -16,6 +16,14 @@ RUN DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:1/build pnpm pri
 
 FROM node:24.14.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
+# The video, audio and cinema studios call ffmpeg and ffprobe, and sharp
+# draws SVG text through fontconfig, which finds no fonts in the slim image.
+# DejaVu is the font the text-width estimate is calibrated for; Liberation
+# stands in, at the same metrics, for the Arial, Helvetica and Times the
+# compositions ask for.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=node:node /src/dist/server ./
 USER node

@@ -50,15 +50,14 @@ export function sitePlanFromBrief(brief: SiteBrief): {
           id: "home-hero",
           type: "banner",
           heading: brief.brandName,
-          subheading: (brief.valueProposition ?? brief.productOrService).slice(
-            0,
-            300,
-          ),
+          subheading: (
+            brief.valueProposition?.trim() || brief.productOrService
+          ).slice(0, 300),
         },
         {
           id: "home-intro",
           type: "text",
-          body: `${brief.productOrService}. See [${TITLES[keys[0]!]}](/${keys[0]}).`,
+          body: `${brief.productOrService.replace(/\.+$/, "")}. See [${TITLES[keys[0]!]}](/${keys[0]}).`,
         },
         {
           id: "home-cta",

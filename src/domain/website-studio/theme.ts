@@ -46,6 +46,11 @@ export type ColorRef = z.infer<typeof ColorRefSchema>;
 const PropertySchema = z.enum(["background", "text", "accent", "button"]);
 export type PresentationProperty = z.infer<typeof PropertySchema>;
 
+// Fase 31: how a section enters the screen. Presentation, not data, so it
+// lives here; readers that predate it see no motion and lose nothing.
+export const MotionSchema = z.enum(["none", "fade", "rise", "reveal"]);
+export type Motion = z.infer<typeof MotionSchema>;
+
 export const PresentationV1Schema = z
   .object({
     schemaVersion: z.literal(1),
@@ -54,6 +59,8 @@ export const PresentationV1Schema = z
       z.string(),
       z.partialRecord(PropertySchema, ColorRefSchema),
     ),
+    // Section id → entrance (optional, added on 21/12 for fase 31).
+    motion: z.record(z.string(), MotionSchema).optional(),
   })
   .strict();
 export type Presentation = z.infer<typeof PresentationV1Schema>;

@@ -78,7 +78,7 @@ export function toolStatus() {
   return (Object.keys(TOOL_INFO) as ToolId[]).map((id) => ({
     id,
     ...TOOL_INFO[id],
-    ready: !!p && existsSync(p[id]),
+    ready: !!p && existsSync(/*turbopackIgnore: true*/ p[id]),
   }));
 }
 
@@ -123,7 +123,7 @@ function ready(id: ToolId) {
       "The video tools are not set up: set VIDEO_TOOLS_DIR (docs/technical/64-video-tools.md).",
     );
   const p = paths(root);
-  if (!existsSync(p[id]))
+  if (!existsSync(/*turbopackIgnore: true*/ p[id]))
     throw new Error(`${TOOL_INFO[id].name} is not installed in ${root}.`);
   return { root, p, env: toolEnv(root) };
 }
@@ -171,7 +171,7 @@ export async function renderTitleCard(input: {
   } catch (error) {
     failure("HyperFrames", error);
   }
-  if (!existsSync(input.output))
+  if (!existsSync(/*turbopackIgnore: true*/ input.output))
     throw new Error("HyperFrames did not write the video.");
   return input.output;
 }

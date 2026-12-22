@@ -10,7 +10,7 @@ As etapas são três:
 - **II:** ligação aos modelos e à marca.
 - **III:** validação da biblioteca partilhada.
 
-**Relação com o Experience Studio:** o editor visual (WS-A3) e as experiências premium (fase 31) ocupam o lugar do antigo "Experience Studio", que estava adiado por decisão ([49](49-local-first-architecture-proposal.md), [57 §6](57-feature-gap-analysis.md)). O plano novo marca-os para a etapa VI. Até o dono confirmar a decisão D-1 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono), só se prepara o esquema, sem editor nem interface.
+**Relação com o Experience Studio:** o editor visual (WS-A3) e as experiências premium (fase 31) ocupam o lugar do antigo "Experience Studio", que estava adiado por decisão ([49](49-local-first-architecture-proposal.md), [57 §6](57-feature-gap-analysis.md)). O plano novo marca-os para a etapa VI. A decisão D-1 do [61](61-master-execution-plan.md#7-decisões-pedidas-ao-dono) foi aprovada a 21/12, e o editor está feito (§3, WS-A3).
 
 ## 1. Ponto de partida no código atual
 
@@ -80,7 +80,16 @@ Arrastar, mover por teclado e redimensionar são operações reversíveis sobre 
 
 **Teste de aceitação:** mover uma secção por teclado, desfazer e comparar o documento. Verificar as larguras de 360, 768 e 1440 px.
 
-- [ ] A fazer. Adiado para a etapa VI e para a decisão D-1. É o antigo Experience Studio.
+- [x] **Feito a 21/12, depois de a D-1 ser aprovada.**
+  - **Operações:** `src/domain/website-studio/editor.ts`. Mover, editar, acrescentar e retirar secções, e mudar o título da página, são funções puras de um documento válido para outro, e o original nunca é alterado. O histórico guarda documentos inteiros, por isso desfazer repõe exatamente o documento anterior. Alt+↑ e Alt+↓ movem a secção com foco. Escrever num campo conta como um só passo.
+  - **Renderizador:** `src/domain/website-studio/render.ts`. É o mesmo para a prévia ao vivo, para a página guardada (`…/website-editor/preview`) e, mais tarde, para a exportação do WS-A4. O texto é escapado e as ligações só aceitam rotas internas ou `https:`. As cores vêm do WS-A2, e uma cor com contraste abaixo de 4,5:1 é substituída. Não há scripts nem ficheiros externos.
+  - **Armazenamento:** `src/server/studios/website-editor-studio.ts`. Usa os três documentos da D-2 (`WEBSITE`, `WEBSITE_THEME` e `WEBSITE_PRESENTATION`) e o mais recente de cada tipo no projeto. O site começa a partir do Site plan (fase 29) e do brand kit. Cada gravação fixa as imagens no manifesto, na revisão atual do ativo. Uma gravação feita a partir de uma revisão desatualizada é recusada sem escrever nenhum dos dois documentos.
+  - **Movimento (fase 31):** campo opcional `motion` no `PresentationV1Schema`. É apresentação e não dados, e os documentos anteriores continuam válidos.
+  - **Testes:** `editor.test.ts`, `render.test.ts`, `tests/integration/website-editor.integration.test.ts` e `tests/e2e/website-editor.spec.ts`.
+  - **Limites:**
+    - um site por projeto;
+    - as galerias mostram-se mas não se criam no editor;
+    - não há versões de componentes nem arrastar com o rato.
 
 ### WS-A4 · Geração e exportação
 

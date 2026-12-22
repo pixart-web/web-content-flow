@@ -47,6 +47,12 @@ const STUDIOS = [
     text: "A page map from the brief, with orphan pages and broken links found.",
   },
   {
+    slug: "website-editor",
+    title: "Website editor",
+    phases: "30 · 31",
+    text: "Edit the site visually at three widths, with undo, revisions, keyboard moves and reduced-motion entrances.",
+  },
+  {
     slug: "commerce",
     title: "Shop simulator",
     phases: "32",

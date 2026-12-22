@@ -13,6 +13,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -67,10 +68,32 @@ if (!existsSync(join(standalone, "server.js")))
   throw new Error("next build did not produce .next/standalone/server.js");
 
 console.warn("2/5 assemble web/");
-cpSync(standalone, join(out, "web"), {
-  recursive: true,
-  verbatimSymlinks: true,
-});
+// Server code that reads paths only known at run time (media, backups, the
+// video tools) makes Next trace repo files into .next/standalone: sources,
+// docs, local media under .data, even an earlier dist/release. The server
+// needs none of them, so only what it runs from is copied.
+const SERVER_ENTRIES = new Set([
+  ".next",
+  "node_modules",
+  "package.json",
+  "public",
+  "server.js",
+]);
+const skipped = [];
+for (const name of readdirSync(standalone)) {
+  if (!SERVER_ENTRIES.has(name)) {
+    skipped.push(name);
+    continue;
+  }
+  cpSync(join(standalone, name), join(out, "web", name), {
+    recursive: true,
+    verbatimSymlinks: true,
+  });
+}
+if (skipped.length)
+  console.warn(
+    `   left out of web/ (traced, not needed): ${skipped.join(", ")}`,
+  );
 cpSync(join(root, ".next", "static"), join(out, "web", ".next", "static"), {
   recursive: true,
 });
